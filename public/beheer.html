@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerstpubquiz · beheer</title>
+<link rel="stylesheet" href="/brand.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("pq_theme")||"klassiek"}catch(e){}</script>
+<link rel="stylesheet" href="/beheer.css">
+<link rel="stylesheet" href="/editor.css">
+</head>
+<body>
+  <div id="login" class="login">
+    <form class="card" id="loginForm">
+      <img class="brandLogo" alt="Logo" style="height:26px">
+      <h1>Kerstpubquiz · beheer</h1>
+      <input type="password" id="pin" placeholder="Pincode" autocomplete="current-password">
+      <button class="btn primary" type="submit">Inloggen</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </div>
+
+  <div id="app" hidden>
+    <header class="top">
+      <img class="brandLogo" alt="Logo"><span class="altMark">🎄 Pubquiz</span>
+      <nav class="tabs">
+        <button data-tab="regie" class="on">Regie</button>
+        <button data-tab="vragen">Vragen</button>
+        <button data-tab="instellingen">Instellingen</button>
+      </nav>
+      <div class="right">
+        <span id="conn" class="conn">●</span>
+        <button class="btn light" id="openTest" title="Alles uitproberen in een aparte testkamer; de echte quiz merkt er niets van">🧪 Testmodus</button>
+        <a class="btn light" href="/mobiel" target="_blank" title="Bediening voor je telefoon">📱 Mobiel</a>
+        <button class="btn light" id="openScreen">Scherm-venster openen ↗</button>
+      </div>
+    </header>
+
+    <section id="tab-regie" class="tab regie">
+      <aside class="left">
+        <h3>Groot scherm</h3>
+        <div class="scenes">
+          <button data-scene="fire">🔥 Openhaard</button>
+          <button data-scene="join">📱 QR-code / aanmelden</button>
+          <button data-scene="quiz">❓ Quiz</button>
+        </div>
+        <h3>Achtergrondmuziek</h3>
+        <div class="bgm" id="bgmCtl"></div>
+        <h3>Verloop</h3>
+        <ol class="steps" id="steps"></ol>
+      </aside>
+
+      <main class="center">
+        <div id="allDone" class="allDone" hidden>✅ Alle teams hebben geantwoord, je kunt door!</div>
+        <div class="stepCard" id="stepCard"></div>
+        <div class="nav">
+          <button class="btn" id="prevBtn">◀ Vorige</button>
+          <button class="btn primary big" id="nextBtn">Volgende ▶</button>
+        </div>
+        <div class="keys">Sneltoetsen: <b>→</b> of <b>spatie</b> = volgende · <b>←</b> = vorige · <b>P</b> = timer pauzeren/hervatten</div>
+      </main>
+
+      <aside class="right">
+        <div class="preview"><iframe id="preview" title="Voorbeeld groot scherm"></iframe></div>
+        <h3>Teams <span id="teamCount"></span></h3>
+        <div id="teams" class="teams"></div>
+      </aside>
+    </section>
+
+    <section id="tab-vragen" class="tab vragen" hidden>
+      <div class="toolbar">
+        <span class="hint">Elke vraag sla je los op. Collega's kunnen tegelijk werken via <b>/redactie</b>.</span>
+        <span class="grow"></span>
+        <button class="btn" id="exportQuiz">Exporteren (JSON)</button>
+        <label class="btn">Importeren (JSON)<input type="file" id="importQuiz" accept=".json,application/json" hidden></label>
+        <button class="btn" id="loadDemo">Testvragen terugzetten</button>
+      </div>
+      <div id="editor" class="editor"></div>
+    </section>
+
+    <section id="tab-instellingen" class="tab instellingen" hidden>
+      <div class="card">
+        <h3>Achtergrondmuziek</h3>
+        <p>Speelt op het grote scherm zolang hij aan staat. Speelt een vraag zelf muziek af, dan fadet de achtergrond weg en komt daarna zacht terug. Aan- en uitzetten doe je links onder <i>Regie</i> of op je telefoon.</p>
+        <div class="bgmSrc" id="bgmSrc">
+          <label><input type="radio" name="bgmSrc" value="radio"> 📻 <b>Radio</b></label>
+          <label><input type="radio" name="bgmSrc" value="youtube"> ▶️ <b>YouTube</b> (video of playlist)</label>
+          <label><input type="radio" name="bgmSrc" value="files"> 🎵 <b>Eigen mp3's</b></label>
+        </div>
+        <div class="bgmPane" data-pane="radio">
+          <div class="presets"><button class="btn sm" type="button" data-preset="https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR08.mp3">🎄 Sky Radio Christmas</button> <button class="btn sm" type="button" data-preset="https://dpgmedia.streamtheuniverse.com/joe-christmas.mp3">🎄 Joe Christmas</button></div>
+          <label>Stream-link <input type="text" id="bgmRadio" placeholder="https://…/stream.mp3"></label>
+          <button class="btn" type="button" id="bgmRadioSave" style="width:fit-content">Stream opslaan</button>
+          <p class="hint">De radio loopt live door; tijdens vraagmuziek speelt hij stil verder en komt daarna direct terug. Sky Radio Christmas en Joe Christmas draaien non-stop kerstnummers zonder presentatie (een jingle of reclame kan voorkomen). Werkt met directe stream-links (mp3 of aac). Laadt de mp3-stream niet, dan probeert het scherm zelf de aac-variant van dezelfde zender.</p>
+        </div>
+        <div class="bgmPane" data-pane="youtube">
+          <label>YouTube-link <input type="text" id="bgmYt" placeholder="https://www.youtube.com/playlist?list=… of een video-link"></label>
+          <button class="btn" type="button" id="bgmYtSave" style="width:fit-content">YouTube-link opslaan</button>
+          <p class="hint">Een playlist speelt alles achter elkaar af en begint daarna opnieuw; een losse video (bijv. een kerstmix van een paar uur) herhaalt zich. Let op: YouTube kan soms een reclame tonen.</p>
+        </div>
+        <div class="bgmPane" data-pane="files">
+          <div class="bgmList" id="bgmList"></div>
+          <label class="btn" style="width:fit-content">＋ Nummers uploaden (mp3)<input type="file" id="bgmFiles" accept="audio/*" multiple hidden></label>
+          <span id="bgmStatus" style="margin-left:10px;color:#7b6d89"></span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Thema</h3>
+        <p>De vormgeving van het grote scherm, de telefoons en het beheer. Een eigen logo (hieronder) staat bij elk thema rechtsboven; zonder logo staat daar de titel van de quiz.</p>
+        <div class="themes" id="themes"></div>
+        <div class="logoSet">
+          <div><b>Eigen logo</b><div class="hint">Upload een logo (png, svg of jpg), bijvoorbeeld van je bedrijf of vereniging. Het komt op een wit vlakje rechtsboven op het scherm en de telefoons.</div></div>
+          <img id="logoPrev" alt="" hidden>
+          <label class="btn sm">Logo uploaden<input type="file" id="logoFile" accept="image/*" hidden></label>
+          <button class="btn sm" type="button" id="logoDel" hidden>Weghalen</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Teksten op het aanmeldscherm</h3>
+        <label>Titel <input type="text" id="setTitle"></label>
+        <label>Ondertitel <input type="text" id="setSubtitle"></label>
+        <h3>Openhaard</h3>
+        <label>YouTube-link voor een echte openhaardvideo (optioneel)
+          <input type="text" id="setVideo" placeholder="Leeg = ingebouwde openhaard (werkt altijd, ook zonder YouTube)"></label>
+        <label class="check"><input type="checkbox" id="setSnow"> Sneeuw op de quizschermen</label>
+        <button class="btn primary" id="saveSettings">Instellingen opslaan</button>
+      </div>
+      <div class="card">
+        <h3>Redactie (mede-organisatoren)</h3>
+        <p>Collega's die meehelpen met de vragen kunnen via een eigen link alle vragen inzien, toevoegen en aanpassen, inclusief foto's en muziek. Ze kunnen de quiz zelf niet bedienen.</p>
+        <label>Redactie-pincode (leeg = redactie uit)
+          <input type="text" id="setEditorPin" placeholder="bijv. kerstkoor" autocomplete="off"></label>
+        <p>Link voor de redactie: <b id="editorLink"></b> <button class="btn sm" id="copyEditor" type="button">Kopiëren</button></p>
+        <button class="btn primary" id="saveEditor">Redactie-pincode opslaan</button>
+      </div>
+      <div class="card">
+        <h3>Jury</h3>
+        <p>Juryleden kunnen tijdens de rondes meekijken en antwoorden goed- of afkeuren, maar verder niets bedienen. Geef ze de link en deze pincode.</p>
+        <label>Jury-pincode (leeg = jury uit)
+          <input type="text" id="setJuryPin" placeholder="bijv. rendier24" autocomplete="off"></label>
+        <p>Link voor de jury: <b id="juryLink"></b> <button class="btn sm" id="copyJury" type="button">Kopiëren</button></p>
+        <button class="btn primary" id="saveJury">Jury-pincode opslaan</button>
+      </div>
+      <div class="card">
+        <h3>Opnieuw beginnen</h3>
+        <p>Handig na het testen. Vragen blijven altijd bewaard.</p>
+        <button class="btn" id="resetGame">Antwoorden en scores wissen (teams blijven)</button>
+        <button class="btn danger" id="resetAll">Alles wissen, inclusief teams</button>
+      </div>
+      <div class="card" id="pinCard"><h3>Pincode</h3><p>De beheerpincode is de geheime variabele <code>ADMIN_PIN</code> in Cloudflare (Workers → jouw worker → Settings → Variables and Secrets). Daar kun je hem ook wijzigen.</p></div>
+    </section>
+  </div>
+  <div class="toast" id="toast"></div>
+<script type="module" src="/beheer.js"></script>
+</body>
+</html>

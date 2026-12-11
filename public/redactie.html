@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerstpubquiz · redactie</title>
+<link rel="stylesheet" href="/brand.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("pq_theme")||"klassiek"}catch(e){}</script>
+<link rel="stylesheet" href="/beheer.css">
+<link rel="stylesheet" href="/editor.css">
+<style>
+  .intro { max-width: 1100px; margin: 16px auto 0; padding: 0 20px; }
+  .intro .card { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .intro p { margin: 0; color: #4a3a5e; line-height: 1.45; font-size: 14.5px; flex: 1; min-width: 280px; }
+  .who { font-size: 13px; color: #fff; opacity: .95; text-align: right; }
+  .online { font-size: 13px; color: #7b6d89; }
+  .vragen { padding-top: 0; }
+</style>
+</head>
+<body>
+  <div id="login" class="login">
+    <form class="card" id="loginForm">
+      <img class="brandLogo" alt="Logo" style="height:26px">
+      <h1>Kerstpubquiz · redactie</h1>
+      <p style="margin:0;color:#4a3a5e">Vragen bekijken, toevoegen en aanpassen. Je naam komt bij je wijzigingen te staan.</p>
+      <input type="text" id="name" placeholder="Je naam" maxlength="30" autocomplete="given-name">
+      <input type="password" id="pin" placeholder="Redactie-pincode">
+      <button class="btn primary" type="submit">Inloggen</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </div>
+
+  <div id="app" hidden>
+    <header class="top">
+      <img class="brandLogo" alt="Logo"><span class="altMark">🎄</span>
+      <b>Redactie kerstpubquiz</b>
+      <div class="right"><button class="btn light" id="openTest" title="Speel de quiz na in een aparte testkamer: groot scherm, telefoons en bediening in één venster">🧪 Testmodus</button><div class="who" id="who"></div></div>
+    </header>
+    <div class="intro"><div class="card">
+      <p>Klik op <b>Bewerken</b> bij een vraag of voeg er een toe onderaan een ronde. Elke vraag sla je los op, zodat je tegelijk kunt werken zonder elkaars werk te overschrijven. Vragen met <b>Concept</b> aangevinkt komen nog niet in de quiz.</p>
+      <span class="online" id="online"></span>
+    </div></div>
+    <section class="vragen"><div id="editor"></div></section>
+  </div>
+  <div class="toast" id="toast"></div>
+
+<script type="module">
+import { connect, esc } from '/common.js';
+import { mountEditor } from '/editor.js';
+const $ = (s) => document.querySelector(s);
+let conn = null, me = { name: '', pin: '' }, editor = null;
+$('#openTest').onclick = () => window.open('/test', 'pubquizTest', 'popup,width=1600,height=960');
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
+const check = (pin) => fetch('/api/check-pin?role=editor&pin=' + encodeURIComponent(pin)).then(r => r.json()).catch(() => ({ ok: false }));
+
+$('#loginForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const name = $('#name').value.trim(), pin = $('#pin').value.trim();
+  if (!name) return $('#loginErr').textContent = 'Vul je naam in';
+  const r = await check(pin);
+  if (r.ok) start(name, pin); else $('#loginErr').textContent = r.message || 'Onjuiste pincode';
+};
+(async () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem('pq_editor') || 'null');
+    if (saved && (await check(saved.pin)).ok) return start(saved.name, saved.pin);
+    if (saved?.name) $('#name').value = saved.name;
+  } catch {}
+})();
+
+function start(name, pin) {
+  me = { name, pin };
+  try { localStorage.setItem('pq_editor', JSON.stringify(me)); } catch {}
+  $('#login').hidden = true; $('#app').hidden = false;
+  $('#who').innerHTML = `${esc(name)}<br><span id="conn">verbinden…</span>`;
+  editor = mountEditor($('#editor'), { send: (m) => conn.send(m), getPin: () => me.pin, toast, role: 'editor' });
+  conn = connect({
+    role: 'editor',
+    params: () => ({ pin: me.pin, name: me.name }),
+    onState: (s) => {
+      const others = (s.editors || []).filter(n => n !== me.name);
+      $('#online').textContent = others.length ? `Ook bezig: ${others.join(', ')}` : '';
+    },
+    onMessage: (m) => {
+      if (m.t === 'quiz') editor.setQuiz(m.quiz, m.by, m.demo);
+      if (m.t === 'toast' || m.t === 'error') toast(m.message);
+      if (m.t === 'logout') { conn.close(); localStorage.removeItem('pq_editor'); location.reload(); }
+    },
+    onStatus: (st) => { const c = $('#conn'); if (c) c.textContent = st === 'online' ? '● live' : '● verbinding kwijt…'; },
+  });
+  addEventListener('beforeunload', (e) => { if (editor.hasOpenEdits()) { e.preventDefault(); e.returnValue = ''; } });
+}
+</script>
+</body>
+</html>

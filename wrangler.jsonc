@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pubquiz",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": ["/ws", "/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "QUIZ", "class_name": "QuizRoom" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["QuizRoom"] }],
+  "observability": { "enabled": true }
+}

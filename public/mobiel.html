@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#47207D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Kerstpubquiz · mobiel beheer</title>
+<link rel="stylesheet" href="/brand.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("pq_theme")||"klassiek"}catch(e){}</script>
+<link rel="stylesheet" href="/mobiel.css">
+</head>
+<body>
+  <div id="login" class="login">
+    <form class="card" id="loginForm">
+      <img class="brandLogo" alt="Logo" style="height:26px">
+      <h1>Beheer op je telefoon</h1>
+      <input type="password" id="pin" placeholder="Pincode" autocomplete="current-password" inputmode="text">
+      <button class="btn primary big" type="submit">Inloggen</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </div>
+
+  <div id="app" hidden>
+    <header class="top">
+      <div class="scenes">
+        <button data-scene="fire">🔥 Haard</button>
+        <button data-scene="join">QR</button>
+        <button data-scene="quiz">Quiz</button>
+      </div>
+      <span id="testBadge" class="testBadge" hidden>TEST</span>
+      <span id="conn" class="conn">●</span>
+    </header>
+
+    <div id="allDone" class="allDone" hidden>🎉 Iedereen heeft geantwoord</div>
+
+    <main>
+      <section id="v-nu" class="view"></section>
+      <section id="v-stappen" class="view" hidden><ol id="steps" class="steps"></ol></section>
+      <section id="v-teams" class="view" hidden><div id="teams"></div></section>
+    </main>
+
+    <footer class="bottom">
+      <div class="nav">
+        <button class="btn" id="prevBtn" aria-label="Vorige">◀</button>
+        <button class="btn primary" id="nextBtn">Volgende ▶</button>
+      </div>
+      <nav class="tabs">
+        <button data-view="nu" class="on">Nu</button>
+        <button data-view="stappen">Stappen</button>
+        <button data-view="teams">Teams <span id="teamCount"></span></button>
+      </nav>
+    </footer>
+  </div>
+  <div id="toast" class="toast"></div>
+<script type="module" src="/mobiel.js"></script>
+</body>
+</html>

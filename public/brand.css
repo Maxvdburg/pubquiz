@@ -1,0 +1,78 @@
+/* Standaardthema "Klassiek": diep paars naar rood en oranje */
+:root, [data-theme="klassiek"] {
+  --purple-dark: #24123f;
+  --purple: #4a2585;
+  --clear-purple: #9a2a8c;
+  --red: #d42a3c;
+  --orange: #f2892a;
+  --black: #1d1b22;
+  --off-white: #eeedf0;
+  --purple-80: #6e51a0;
+  --purple-20: #dcd3e8;
+  --purple-15: #e6e0ef;
+  --orange-15: #fdf1e4;
+  --red-80: #dd5161;
+  --gradient: linear-gradient(90deg, #4a2585 0%, #9a2a8c 18%, #d42a3c 62%, #f2892a 100%);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* afgeleide themavariabelen (een thema hieronder overschrijft wat het anders wil) */
+  --hero: radial-gradient(ellipse at 85% 110%, rgba(242,137,42,.75), transparent 45%), radial-gradient(ellipse at 55% 120%, rgba(212,42,60,.7), transparent 55%),
+          radial-gradient(ellipse at 10% -10%, rgba(154,42,140,.55), transparent 50%), linear-gradient(160deg, #3a1c6c 0%, #4a2585 55%, #5a2479 100%);
+  --hero-sm: var(--gradient);
+  --veil: radial-gradient(ellipse at 30% 30%, rgba(36,18,63,.15), rgba(36,18,63,.55));
+  --opt0: var(--purple); --opt1: var(--clear-purple); --opt2: var(--red); --opt3: var(--orange); --opt4: var(--purple-80); --opt5: var(--red-80);
+  --gold-soft: #fce5cc;
+  --accent-soft: #fff3e3;
+  --spot-grad: linear-gradient(90deg, var(--purple), var(--red) 60%, var(--orange));
+}
+
+/* ---------- thema's (kies in /beheer → Instellingen) ---------- */
+/* Eigen logo (upload in /beheer → Instellingen): rechtsboven op een wit vlakje. Zonder logo staat de quiztitel er. */
+.brandLogo { display: none !important; }
+html[data-logo] .brandLogo { display: inline-block !important; }
+.altMark { display: inline-block; font-weight: 700; letter-spacing: .02em; }
+html[data-logo] .altMark { display: none !important; }
+img.brandLogo.custom { background: #fff; padding: 4px 10px; border-radius: 8px; object-fit: contain; box-sizing: content-box; max-width: 220px; }
+
+/* elk element met een thema rekent de antwoordkleuren zelf uit (zo kloppen ook de voorbeeldtegels in het beheer) */
+[data-theme] { --opt0: var(--purple); --opt1: var(--clear-purple); --opt2: var(--red); --opt3: var(--orange); --opt4: var(--purple-80); --opt5: var(--red-80); }
+
+/* Kerstnacht: dennengroen, kerstrood en goud, klassieke schreefletter */
+[data-theme="kerstnacht"] {
+  --purple-dark: #0d2818; --purple: #17603a; --clear-purple: #8e1b2c; --red: #c8102e; --orange: #d9a11a;
+  --purple-80: #2f7d52; --purple-20: #d3e6d9; --purple-15: #e2efe6; --orange-15: #fbf3df; --red-80: #d84a5c;
+  --gradient: linear-gradient(90deg, #0f3d26 0%, #17603a 25%, #a3192d 65%, #d9a11a 100%);
+  --hero: radial-gradient(ellipse at 18% 12%, rgba(217,161,26,.38), transparent 45%), radial-gradient(ellipse at 88% 88%, rgba(200,16,46,.5), transparent 52%),
+          linear-gradient(135deg, #0b2a19 0%, #134d30 55%, #3a0d16 100%);
+  --hero-sm: linear-gradient(90deg, #0f3d26, #17603a 40%, #8e1b2c 80%, #a3192d);
+  --veil: radial-gradient(ellipse at 30% 30%, rgba(5,25,14,.05), rgba(5,25,14,.45));
+  --font: Georgia, "Times New Roman", serif;
+  --gold-soft: #f6e6b2; --accent-soft: #fbf3df;
+}
+/* Noorderlicht: nachtblauw met groen-paars poollicht */
+[data-theme="noorderlicht"] {
+  --purple-dark: #0a1633; --purple: #1d3f9e; --clear-purple: #6d3ae0; --red: #0b9488; --orange: #14b8d4;
+  --purple-80: #4f6bd8; --purple-20: #d6defa; --purple-15: #e4e9fb; --orange-15: #e2f7fa; --red-80: #13b3a4;
+  --gradient: linear-gradient(90deg, #1e3a8a 0%, #6d3ae0 35%, #0b9488 70%, #22d3ee 100%);
+  --hero: radial-gradient(ellipse 70% 40% at 28% 18%, rgba(45,212,191,.5), transparent 62%), radial-gradient(ellipse 55% 50% at 82% 28%, rgba(139,92,246,.55), transparent 62%),
+          radial-gradient(ellipse at 50% 105%, rgba(34,211,238,.3), transparent 60%), linear-gradient(180deg, #040a1c 0%, #0b1a3d 60%, #0a1230 100%);
+  --hero-sm: linear-gradient(90deg, #1e3a8a, #5b21b6 45%, #0f766e);
+  --veil: radial-gradient(ellipse at 30% 30%, rgba(4,10,28,.05), rgba(4,10,28,.45));
+  --font: "Trebuchet MS", "Segoe UI", Tahoma, sans-serif;
+  --gold-soft: #d9f6fb; --accent-soft: #e2f7fa;
+}
+/* Neon disco: zwart met roze, cyaan en geel neon */
+[data-theme="neon"] {
+  --purple-dark: #14061f; --purple: #c2007a; --clear-purple: #7c3aed; --red: #0097b2; --orange: #e0a800;
+  --purple-80: #a24ad6; --purple-20: #f1d6ea; --purple-15: #f7e3f1; --orange-15: #fdf6dc; --red-80: #00b5d6;
+  --gradient: linear-gradient(90deg, #ff2d95 0%, #a855f7 40%, #00e5ff 75%, #fde047 100%);
+  --hero: radial-gradient(ellipse at 12% 18%, rgba(255,45,149,.55), transparent 42%), radial-gradient(ellipse at 88% 78%, rgba(0,229,255,.45), transparent 45%),
+          radial-gradient(ellipse at 62% 8%, rgba(253,224,71,.22), transparent 38%),
+          repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 2px, transparent 2px 60px), repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 2px, transparent 2px 60px), #0b0714;
+  --hero-sm: linear-gradient(90deg, #c2007a, #7c3aed 50%, #0097b2);
+  --veil: radial-gradient(ellipse at 30% 30%, rgba(11,7,20,0), rgba(11,7,20,.35));
+  --font: Verdana, "Segoe UI", Tahoma, sans-serif;
+  --gold-soft: #fff4b8; --accent-soft: #fdf6dc;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; font-family: var(--font); }
+button, input, select, textarea { font-family: inherit; }

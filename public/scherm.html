@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerstpubquiz · groot scherm</title>
+<link rel="stylesheet" href="/brand.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("pq_theme")||"klassiek"}catch(e){}</script>
+<link rel="stylesheet" href="/scherm.css">
+</head>
+<body>
+  <!-- laag 1: openhaard (altijd actief onder de overlays) -->
+  <div id="fireLayer" class="layer">
+    <canvas id="fire"></canvas>
+    <div id="fireVideo"></div>
+  </div>
+  <!-- laag 2: merkverloop voor de quizschermen -->
+  <div id="brandLayer" class="layer"></div>
+  <canvas id="snow" class="layer"></canvas>
+
+  <!-- 16:9 podium dat schaalt naar het scherm -->
+  <div id="stageWrap">
+    <div id="stage">
+      <img class="logo brandLogo" alt="Logo">
+      <div id="content"></div>
+      <div id="ytBox"></div>
+      <div id="spot" hidden></div>
+    </div>
+  </div>
+
+  <div id="soundHint" hidden>🔊 Klik één keer in dit venster om geluid aan te zetten</div>
+  <div id="hint">
+    <button id="fsBtn">Volledig scherm (F)</button>
+    <span id="conn"></span>
+  </div>
+
+<script src="/vendor/qrcode.js"></script>
+<script type="module" src="/scherm.js"></script>
+</body>
+</html>

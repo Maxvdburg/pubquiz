@@ -1,0 +1,17 @@
+{
+  "name": "pubquiz",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Live pubquiz op een groot scherm; teams spelen mee op hun telefoon. Draait op Cloudflare Workers.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.1"
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4"
+  },
+  "license": "SEE LICENSE IN LICENSE"
+}

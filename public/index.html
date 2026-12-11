@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#47207D">
+<title>Kerstpubquiz</title>
+<link rel="stylesheet" href="/brand.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("pq_theme")||"klassiek"}catch(e){}</script>
+<style>
+  html, body { min-height: 100%; background: var(--off-white); color: var(--purple-dark); -webkit-tap-highlight-color: transparent; }
+  body { display: flex; flex-direction: column; min-height: 100dvh; }
+  header { background: var(--hero-sm); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 20px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  header img { height: 20px; }
+  header .team { font-weight: 700; font-size: 17px; text-align: right; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header .team small { display: block; font-weight: 400; font-size: 13px; opacity: .9; }
+  main { flex: 1; padding: 22px 20px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+  h1 { font-size: 28px; margin: 6px 0 6px; }
+  p { font-size: 17px; line-height: 1.45; margin: 0 0 18px; color: #4a3a5e; }
+  .card { background: #fff; border-radius: 18px; padding: 20px; box-shadow: 0 6px 24px rgba(42,20,73,.08); }
+  input[type=text], input[type=number], input[inputmode] { width: 100%; font-size: 22px; padding: 16px 16px; border-radius: 14px; border: 2px solid var(--purple-20); background: #fff; color: var(--purple-dark); outline: none; }
+  input:focus { border-color: var(--clear-purple); }
+  .btn { width: 100%; margin-top: 14px; font-size: 20px; font-weight: 700; padding: 18px; border: 0; border-radius: 14px; background: var(--gradient); color: #fff; cursor: pointer; }
+  .btn:disabled { opacity: .5; }
+  .btn.ghost { background: #fff; color: var(--purple); border: 2px solid var(--purple-20); }
+  .err { color: var(--red); font-size: 16px; margin-top: 10px; min-height: 20px; }
+  .meta { display: flex; justify-content: space-between; align-items: center; font-size: 15px; color: var(--purple-80); margin-bottom: 14px; font-weight: 700; letter-spacing: .03em; }
+  .timer { font-variant-numeric: tabular-nums; background: var(--purple); color: #fff; border-radius: 999px; padding: 6px 14px; min-width: 64px; text-align: center; }
+  .timer.low { background: var(--red); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: 1; max-height: 520px; }
+  .grid.n2 { grid-template-columns: 1fr; }
+  .opt { border: 0; border-radius: 20px; color: #fff; font-size: 64px; font-weight: 700; min-height: 120px; cursor: pointer; transition: transform .1s, opacity .2s, box-shadow .2s; position: relative; }
+  .opt:active { transform: scale(.96); }
+  .grid.chosen .opt { opacity: .35; }
+  .grid.chosen .opt.sel { opacity: 1; box-shadow: 0 0 0 5px #fff, 0 0 0 9px var(--purple-dark); }
+  .opt small { display: block; font-size: 19px; font-weight: 700; margin-top: 6px; padding: 0 10px; line-height: 1.2; }
+  .opt.sel::after { content: '✓'; position: absolute; top: 10px; right: 16px; font-size: 26px; }
+  .sent { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--purple-15); font-size: 16px; color: var(--purple); }
+  .sent b { color: var(--purple-dark); }
+  .wait { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; }
+  .wait .big { font-size: 64px; }
+  .wait h2 { font-size: 24px; margin: 0; }
+  .score { margin-top: 20px; display: flex; gap: 12px; }
+  .score div { flex: 1; background: #fff; border-radius: 14px; padding: 14px; text-align: center; font-size: 14px; color: var(--purple-80); }
+  .score b { display: block; font-size: 30px; color: var(--purple-dark); }
+  .status { position: fixed; bottom: calc(8px + env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; font-size: 13px; color: var(--red); pointer-events: none; }
+  .rename { margin-top: 26px; font-size: 14px; color: var(--purple-80); text-decoration: underline; background: none; border: 0; cursor: pointer; }
+  .toast { position: fixed; top: 80px; left: 20px; right: 20px; background: var(--purple-dark); color: #fff; padding: 14px 16px; border-radius: 14px; font-size: 16px; opacity: 0; transform: translateY(-10px); transition: all .25s; pointer-events: none; z-index: 5; }
+  .toast.show { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+  <header><img class="brandLogo" alt="Logo"><span class="altMark" id="altMark">🎄 Pubquiz</span><div class="team" id="teamName"></div></header>
+  <main id="app"></main>
+  <div class="status" id="status"></div>
+  <div class="toast" id="toast"></div>
+<script type="module">
+import { ROOM, connect, timeLeft, esc, LETTERS, OPTION_COLORS } from '/common.js';
+const SLOT = (new URLSearchParams(location.search).get('slot') || '').replace(/\W/g, '').slice(0, 8);
+const TOKEN_KEY = 'pq_token' + (ROOM ? '_test' : '') + (SLOT ? '_' + SLOT : '');
+const $ = (s) => document.querySelector(s);
+const app = $('#app');
+let S = null, key = '', joining = false, renaming = false;
+const store = {
+  // per kamer (en in de testmodus per telefoon-vakje) een eigen team
+  get token() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } },
+  set token(v) { try { v ? localStorage.setItem(TOKEN_KEY, v) : localStorage.removeItem(TOKEN_KEY); } catch {} },
+};
+
+const conn = connect({
+  role: 'team',
+  params: () => (store.token ? { token: store.token } : {}),
+  onState: (st) => { S = st; render(); },
+  onMessage: (m) => {
+    if (m.t === 'joined') { store.token = m.token; joining = false; }
+    if (m.t === 'removed') { store.token = ''; key = ''; render(); }
+    if (m.t === 'error') { joining = false; showErr(m.message); }
+  },
+  onStatus: (s) => { $('#status').textContent = s === 'online' ? '' : 'Verbinding kwijt, opnieuw verbinden…'; },
+});
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
+function showErr(msg) { const e = $('.err'); if (e) e.textContent = msg; else toast(msg); const b = $('.btn'); if (b) b.disabled = false; }
+
+function render() {
+  if (!S) return;
+  const me = S.me;
+  $('#teamName').innerHTML = me ? `${esc(me.name)}<small>${S.teamCount} teams</small>` : '';
+  $('#altMark').textContent = S.title || 'Pubquiz';
+  let k;
+  if (!me || renaming) k = renaming ? 'rename' : 'join';
+  else if (S.question) k = 'q|' + S.question.id;
+  else k = 'wait|' + S.scene + '|' + S.stepType + '|' + S.step;
+  if (k !== key) { key = k; build(k); }
+  update();
+}
+
+function build(k) {
+  if (k === 'join' || k === 'rename') {
+    app.innerHTML = `
+      <h1>${k === 'join' ? 'Doe mee met de kerstquiz!' : 'Teamnaam wijzigen'}</h1>
+      <p>${k === 'join' ? 'Eén telefoon per team. Bedenk een leuke teamnaam: die verschijnt straks op het grote scherm.' : 'Kies een nieuwe naam voor jullie team.'}</p>
+      <form class="card" id="f">
+        <input type="text" id="name" maxlength="30" placeholder="Teamnaam" autocomplete="off" value="${k === 'rename' ? esc(S.me?.name || '') : ''}">
+        <button class="btn" type="submit">${k === 'join' ? 'Meedoen' : 'Opslaan'}</button>
+        ${k === 'rename' ? '<button class="btn ghost" type="button" id="cancel">Annuleren</button>' : ''}
+        <div class="err"></div>
+      </form>`;
+    $('#f').onsubmit = (e) => {
+      e.preventDefault();
+      const name = $('#name').value.trim();
+      if (!name) return showErr('Vul een teamnaam in');
+      $('.btn').disabled = true;
+      if (k === 'join') { joining = true; conn.send({ t: 'join', name }) || showErr('Geen verbinding, probeer het zo opnieuw'); }
+      else { conn.send({ t: 'rename', name }); renaming = false; key = ''; render(); }
+    };
+    if ($('#cancel')) $('#cancel').onclick = () => { renaming = false; key = ''; render(); };
+    return;
+  }
+  if (k.startsWith('q|')) {
+    const q = S.question;
+    const head = `<div class="meta"><span>RONDE ${S.roundIndex + 1} · VRAAG ${S.qIndex + 1}</span><span class="timer" id="timer" hidden></span></div>`;
+    if (q.type === 'mc' || q.type === 'older') {
+      app.innerHTML = head + `<p>${q.type === 'older' ? 'Wie is ouder? Kies A of B.' : 'Kies jullie antwoord. Kijk naar het grote scherm voor de vraag.'}</p>
+        <div class="grid ${q.optionCount === 2 ? 'n2' : ''}" id="grid">${Array.from({ length: q.optionCount }, (_, i) =>
+          `<button class="opt" data-i="${i}" style="background:${OPTION_COLORS[i]}">${LETTERS[i]}${q.type === 'older' ? `<small>${esc(q.labels[i])}</small>` : ''}</button>`).join('')}</div>
+        <div id="sent"></div>`;
+      app.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+        if (navigator.vibrate) navigator.vibrate(20);
+        conn.send({ t: 'answer', qid: q.id, value: Number(b.dataset.i) }) || toast('Geen verbinding, probeer opnieuw');
+      });
+    } else if (q.type === 'duo') {
+      app.innerHTML = head + `<p>${q.audio ? '🎧 Luister naar het grote scherm. ' : ''}Vul twee antwoorden in; de volgorde maakt niet uit. Eén weten? Vul die alvast in.</p>
+        <form class="card" id="f">
+          <input type="text" id="a1" maxlength="120" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${esc(q.labels[0])}">
+          <input type="text" id="a2" maxlength="120" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${esc(q.labels[1])}" style="margin-top:10px">
+          <button class="btn" type="submit">Versturen</button>
+          <div class="err"></div>
+        </form>
+        <div id="sent"></div>`;
+      $('#f').onsubmit = (e) => {
+        e.preventDefault();
+        const v = [$('#a1').value.trim(), $('#a2').value.trim()];
+        if (!v[0] && !v[1]) return showErr('Vul minstens één antwoord in');
+        $('.err').textContent = '';
+        document.activeElement?.blur();
+        conn.send({ t: 'answer', qid: q.id, value: v }) || showErr('Geen verbinding, probeer opnieuw');
+      };
+    } else {
+      const est = q.type === 'estimate';
+      app.innerHTML = head + `<p>${est ? 'Schattingsvraag: vul een getal in. Wie er het dichtst bij zit, wint.' : 'Typ jullie antwoord. Kijk naar het grote scherm voor de vraag.'}</p>
+        <form class="card" id="f">
+          <input ${est ? 'type="text" inputmode="decimal"' : 'type="text"'} id="ans" maxlength="120" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${est ? 'Getal' + (q.unit ? ' (' + esc(q.unit) + ')' : '') : 'Jullie antwoord'}">
+          <button class="btn" type="submit">Versturen</button>
+          <div class="err"></div>
+        </form>
+        <div id="sent"></div>`;
+      $('#f').onsubmit = (e) => {
+        e.preventDefault();
+        const v = $('#ans').value.trim();
+        if (!v) return showErr(est ? 'Vul een getal in' : 'Vul een antwoord in');
+        if (est && !Number.isFinite(Number(v.replace(',', '.')))) return showErr('Alleen een getal graag');
+        $('.err').textContent = '';
+        $('#ans').blur();
+        conn.send({ t: 'answer', qid: q.id, value: v }) || showErr('Geen verbinding, probeer opnieuw');
+      };
+    }
+    return;
+  }
+  // wachtscherm
+  const me = S.me;
+  let icon = '👀', title = 'Kijk naar het grote scherm', text = '';
+  if (S.scene !== 'quiz') { icon = '🔥'; title = 'Jullie zijn binnen!'; text = 'Zodra de quiz begint, verschijnen hier de antwoordknoppen.'; }
+  else if (S.stepType === 'intro') { icon = '🎄'; title = `Ronde ${S.roundIndex + 1}: ${esc(S.round?.title || '')}`; text = 'Zo komt de eerste vraag eraan.'; }
+  else if (S.stepType === 'question') { icon = '⏱️'; title = 'De tijd is om'; text = 'Jullie antwoord is binnen. Even wachten op de volgende vraag.'; }
+  else if (S.stepType === 'review') { icon = '🧐'; title = 'We lopen de antwoorden door'; text = 'Kijk mee op het grote scherm.'; }
+  else if (S.stepType === 'leaderboard') { icon = '📊'; title = 'Tussenstand!'; text = ''; }
+  else if (S.stepType === 'final') { icon = '🏆'; title = 'Dat was de kerstquiz!'; text = 'Bedankt voor het meedoen.'; }
+  const showScore = S.scene === 'quiz' && ['leaderboard', 'final'].includes(S.stepType);
+  app.innerHTML = `<div class="wait"><div class="big">${icon}</div><h2>${title}</h2><p>${text}</p>
+    ${showScore ? `<div class="score" style="width:100%"><div>Plek<b>${me.rank}</b></div><div>Punten<b>${me.total}</b></div></div>` : ''}
+    ${S.scene !== 'quiz' ? '<button class="rename" id="rn">Teamnaam wijzigen</button>' : ''}</div>`;
+  if ($('#rn')) $('#rn').onclick = () => { renaming = true; render(); };
+}
+
+function update() {
+  if (!S?.question) return;
+  const q = S.question;
+  const mine = S.myAnswer;
+  if (q.type === 'mc' || q.type === 'older') {
+    const grid = $('#grid');
+    if (grid) {
+      grid.classList.toggle('chosen', mine !== null);
+      grid.querySelectorAll('.opt').forEach(b => b.classList.toggle('sel', Number(b.dataset.i) === mine));
+    }
+  }
+  const sent = $('#sent');
+  if (sent) sent.innerHTML = mine === null ? '' :
+    `<div class="sent">✓ Verstuurd: <b>${esc(q.type === 'mc' ? LETTERS[mine] : q.type === 'older' ? `${LETTERS[mine]}: ${q.labels[mine]}` : Array.isArray(mine) ? mine.filter(Boolean).join(' + ') : mine)}</b><br>Je kunt nog wijzigen tot de tijd om is.</div>`;
+  tick();
+}
+function tick() {
+  const el = $('#timer');
+  if (!el || !S?.question) return;
+  const left = timeLeft(S.timer, conn.offset);
+  if (left === null) { el.hidden = true; return; }
+  el.hidden = false;
+  el.textContent = left + 's';
+  el.classList.toggle('low', left <= 5);
+}
+setInterval(tick, 250);
+</script>
+</body>
+</html>

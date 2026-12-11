@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#47207D">
+<title>Kerstpubquiz · jury</title>
+<link rel="stylesheet" href="/brand.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("pq_theme")||"klassiek"}catch(e){}</script>
+<style>
+  [hidden] { display: none !important; }
+  body { background: #F4F2F6; color: var(--black); font-size: 15px; min-height: 100vh; }
+  .login { min-height: 100vh; display: grid; place-items: center; background: var(--hero); padding: 20px; }
+  .card { background: #fff; border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 10px rgba(42,20,73,.06); }
+  .login .card { width: 100%; max-width: 360px; display: grid; gap: 12px; }
+  .login h1 { font-size: 22px; margin: 4px 0; color: var(--purple-dark); }
+  .login p { margin: 0; color: #4a3a5e; line-height: 1.4; }
+  input { width: 100%; border: 1px solid #d6cfe0; border-radius: 10px; padding: 12px; font-size: 17px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #d6cfe0; background: #fff; color: var(--purple-dark); border-radius: 10px; padding: 10px 14px; font-size: 15px; cursor: pointer; font-weight: 700; }
+  .btn.primary { background: var(--purple); border-color: var(--purple); color: #fff; padding: 13px; font-size: 17px; }
+  .err { color: var(--red); min-height: 18px; font-size: 14px; }
+
+  header { background: var(--hero-sm); color: #fff; padding: calc(12px + env(safe-area-inset-top)) 18px 14px; position: sticky; top: 0; z-index: 5; }
+  header .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  header img { height: 18px; }
+  header .who { font-size: 13px; opacity: .9; text-align: right; }
+  header .now { margin-top: 10px; font-weight: 700; font-size: 17px; }
+  header .now small { display: block; font-weight: 400; font-size: 13px; opacity: .9; margin-top: 2px; }
+  .filters { display: flex; gap: 8px; margin-top: 12px; }
+  .filters button { flex: 1; border: 1px solid rgba(255,255,255,.55); background: transparent; color: #fff; border-radius: 999px; padding: 8px 10px; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .filters button.on { background: #fff; color: var(--purple-dark); }
+  main { padding: 14px 14px 60px; max-width: 900px; margin: 0 auto; display: grid; gap: 14px; }
+  .q { background: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 2px 10px rgba(42,20,73,.06); border-left: 5px solid var(--purple-20); }
+  .q.cur { border-left-color: var(--red); }
+  .q .tag { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; padding: 3px 8px; border-radius: 6px; background: var(--purple-15); color: var(--purple); margin-right: 6px; }
+  .q .tag.live { background: var(--red); color: #fff; }
+  .q h2 { font-size: 16px; margin: 8px 0 6px; color: var(--purple-dark); line-height: 1.35; }
+  .sol { background: var(--orange-15); border-radius: 8px; padding: 8px 10px; font-size: 14px; margin-bottom: 8px; }
+  .a { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 4px; border-top: 1px solid #f0edf3; }
+  .a.near { background: #FFF6E9; border-radius: 8px; padding: 10px 8px; }
+  .a .tn { font-size: 12.5px; color: #7b6d89; }
+  .a .val { font-weight: 700; font-size: 17px; word-break: break-word; }
+  .a .why { font-size: 12px; color: #7b6d89; }
+  .a .st { font-size: 20px; width: 24px; text-align: center; }
+  .judge { display: flex; gap: 6px; flex: none; }
+  .judge .btn { padding: 9px 12px; }
+  .judge .ok.on { background: #1f9d4c; border-color: #1f9d4c; color: #fff; }
+  .judge .no.on { background: var(--red); border-color: var(--red); color: #fff; }
+  .empty { color: #8a7d97; font-size: 14px; padding: 6px 0; }
+  .allgood { text-align: center; color: #11612d; font-weight: 700; padding: 6px 0; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--purple-dark); color: #fff; padding: 12px 18px; border-radius: 12px; opacity: 0; transition: all .25s; pointer-events: none; z-index: 20; font-weight: 700; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+
+.qt .qLead { display: block; font-size: .72em; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+.qt .qBody { display: block; font-weight: 600; }
+.qt .qFacts { margin: .4em 0 0; padding-left: 1.1em; font-size: .8em; font-weight: 400; }
+</style>
+</head>
+<body>
+  <div id="login" class="login">
+    <form class="card" id="loginForm">
+      <img class="brandLogo" alt="Logo" style="height:24px">
+      <h1>Kerstpubquiz · jury</h1>
+      <p>Help de quizmaster met het beoordelen van antwoorden die er net naast zitten.</p>
+      <input type="text" id="name" placeholder="Je naam" autocomplete="given-name" maxlength="30">
+      <input type="password" id="pin" placeholder="Jury-pincode">
+      <button class="btn primary" type="submit">Inloggen</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </div>
+
+  <div id="app" hidden>
+    <header>
+      <div class="row"><img class="brandLogo" alt="Logo"><span class="altMark">🎄 Jury</span><div class="who" id="who"></div></div>
+      <div class="now" id="now"></div>
+      <div class="filters">
+        <button data-f="todo" class="on">Te beoordelen</button>
+        <button data-f="all">Alle antwoorden</button>
+      </div>
+    </header>
+    <main id="list"></main>
+  </div>
+  <div class="toast" id="toast"></div>
+
+<script type="module">
+import { connect, esc, LETTERS, qTextHtml } from '/common.js';
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+let S = null, conn = null, me = { name: '', pin: '' }, filter = 'todo';
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2000); }
+async function check(pin) {
+  return fetch('/api/check-pin?role=judge&pin=' + encodeURIComponent(pin)).then(r => r.json()).catch(() => ({ ok: false }));
+}
+$('#loginForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const name = $('#name').value.trim(), pin = $('#pin').value.trim();
+  if (!name) return $('#loginErr').textContent = 'Vul je naam in';
+  const r = await check(pin);
+  if (r.ok) start(name, pin);
+  else $('#loginErr').textContent = r.message || 'Onjuiste pincode';
+};
+(async () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem('pq_jury') || 'null');
+    if (saved && (await check(saved.pin)).ok) return start(saved.name, saved.pin);
+    if (saved?.name) $('#name').value = saved.name;
+  } catch {}
+})();
+
+function start(name, pin) {
+  me = { name, pin };
+  try { localStorage.setItem('pq_jury', JSON.stringify(me)); } catch {}
+  $('#login').hidden = true; $('#app').hidden = false;
+  $('#who').innerHTML = `Jury: <b>${esc(name)}</b><br><span id="conn">verbinden…</span>`;
+  conn = connect({
+    role: 'judge',
+    params: () => ({ pin: me.pin, name: me.name }),
+    onState: (st) => { S = st; render(); },
+    onMessage: (m) => {
+      if (m.t === 'error') toast(m.message);
+      if (m.t === 'logout') { conn.close(); localStorage.removeItem('pq_jury'); location.reload(); }
+    },
+    onStatus: (s) => { const c = $('#conn'); if (c) c.textContent = s === 'online' ? '● live' : '● verbinding kwijt…'; },
+  });
+}
+
+$$('.filters button').forEach(b => b.onclick = () => { filter = b.dataset.f; $$('.filters button').forEach(x => x.classList.toggle('on', x === b)); render(); });
+
+function nowLabel() {
+  if (S.scene !== 'quiz') return { t: S.scene === 'join' ? 'Teams melden zich aan' : 'De quiz is nog niet begonnen', s: `${S.teamCount} teams` };
+  const r = S.round ? `Ronde ${S.roundIndex + 1}: ${S.round.title}` : '';
+  const map = { intro: 'Ronde-intro', question: `Vraag ${S.qIndex + 1} loopt${S.open ? '' : ' (gesloten)'}`, review: `Antwoorden bespreken: vraag ${S.qIndex + 1}`, leaderboard: 'Tussenstand', final: 'Eindstand' };
+  return { t: map[S.stepType] || '', s: r };
+}
+
+function fmt(q, v) {
+  if (v === null || v === undefined) return null;
+  if (q.type === 'mc' || q.type === 'older') return `${LETTERS[v]}: ${q.options[v] ?? ''}`;
+  return Array.isArray(v) ? v : String(v);
+}
+function why(q, a, i) {
+  const judged = Array.isArray(a.judged) ? a.judged[i] : a.judged;
+  const by = Array.isArray(a.by) ? a.by[i] : a.by;
+  if (judged !== null && judged !== undefined) return `${judged ? 'goedgekeurd' : 'afgekeurd'} door ${esc(by || 'quizmaster')}`;
+  const auto = Array.isArray(a.auto) ? a.auto[i] : a.auto;
+  const near = Array.isArray(a.near) ? a.near[i] : a.near;
+  if (q.type === 'mc' || q.type === 'older') return 'automatisch';
+  if (q.type === 'estimate') return a.correct ? 'dichtstbij' : 'niet het dichtstbij';
+  return auto ? 'automatisch goed' : near ? '⚠️ lijkt erop' : 'automatisch fout';
+}
+function row(q, a, label, val, i, ok) {
+  const judged = Array.isArray(a.judged) ? a.judged[i] : a.judged;
+  const near = (Array.isArray(a.near) ? a.near[i] : a.near) && (judged === null || judged === undefined) && !ok;
+  return `<div class="a ${near ? 'near' : ''}">
+    <span class="st">${ok ? '✅' : '❌'}</span>
+    <div style="flex:1;min-width:0"><div class="tn">${esc(label)}</div><div class="val">${esc(val)}</div><div class="why">${why(q, a, i)}</div></div>
+    <div class="judge">
+      <button class="btn ok ${ok ? 'on' : ''}" data-q="${q.id}" data-t="${a.teamId}" data-p="${i}" data-v="1">✓</button>
+      <button class="btn no ${!ok ? 'on' : ''}" data-q="${q.id}" data-t="${a.teamId}" data-p="${i}" data-v="0">✗</button>
+    </div></div>`;
+}
+
+function render() {
+  if (!S) return;
+  const n = nowLabel();
+  $('#now').innerHTML = `${esc(n.t)}<small>${esc(n.s)}</small>`;
+  const qs = [...(S.questions || [])];
+  // huidige vraag bovenaan, daarna de rest van de ronde (nieuwste eerst)
+  qs.sort((a, b) => (b.id === S.currentQid) - (a.id === S.currentQid) || b.index - a.index);
+  const html = qs.map(q => {
+    if (filter === 'todo' && (q.type === 'mc' || q.type === 'older')) return '';
+    const rows = [];
+    let total = 0;
+    for (const a of q.answers) {
+      const v = fmt(q, a.value);
+      if (v === null) continue;
+      if (Array.isArray(v)) {
+        v.forEach((x, i) => {
+          if (!x) return;
+          total++;
+          const ok = a.parts[i];
+          if (filter === 'todo' && ok) return;
+          rows.push({ near: Array.isArray(a.near) && a.near[i], html: row(q, a, `${a.name} · antwoord ${i + 1}`, x, i, ok) });
+        });
+      } else {
+        total++;
+        if (filter === 'todo' && a.correct) continue;
+        rows.push({ near: a.near, html: row(q, a, a.name, v, 0, a.correct) });
+      }
+    }
+    if (!total && q.id !== S.currentQid) return '';
+    rows.sort((x, y) => (y.near ? 1 : 0) - (x.near ? 1 : 0));
+    const live = q.id === S.currentQid;
+    const sol = q.type === 'duo'
+      ? `<b>${esc(q.solution.parts[0])}</b>${q.solution.answers.length > 1 ? ` (ook: ${q.solution.answers.slice(1).map(esc).join(', ')})` : ''} + <b>${esc(q.solution.parts[1])}</b>${q.solution.answers2.length > 1 ? ` (ook: ${q.solution.answers2.slice(1).map(esc).join(', ')})` : ''}`
+      : `<b>${esc(q.solution.label)}</b>${q.type === 'open' && q.solution.answers.length > 1 ? ` (ook: ${q.solution.answers.slice(1).map(esc).join(', ')})` : ''}`;
+    return `<section class="q ${live ? 'cur' : ''}">
+      ${live ? '<span class="tag live">Nu</span>' : ''}<span class="tag">Vraag ${q.index + 1}</span><span class="tag">${{ mc: 'Meerkeuze', open: 'Open', estimate: 'Schatting', duo: 'Twee antwoorden', older: 'Wie is ouder' }[q.type]}</span>
+      <h2 class="qt">${qTextHtml(q.text)}</h2>
+      <div class="sol">Juist: ${sol}${q.solution.note ? `<br><i>${esc(q.solution.note)}</i>` : ''}</div>
+      ${rows.length ? rows.map(r => r.html).join('') : total ? `<div class="allgood">✓ Niets te beoordelen (${total} antwoorden goed)</div>` : `<div class="empty">Nog geen antwoorden binnen.</div>`}
+    </section>`;
+  }).join('');
+  $('#list').innerHTML = html || `<div class="card empty">Nog niets te beoordelen. Zodra er antwoorden binnenkomen, verschijnen ze hier.</div>`;
+  $$('[data-q]').forEach(b => b.onclick = () => {
+    conn.send({ t: 'judge', qid: b.dataset.q, teamId: b.dataset.t, part: Number(b.dataset.p), value: b.dataset.v === '1' }) || toast('Geen verbinding');
+  });
+}
+</script>
+</body>
+</html>
