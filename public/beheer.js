@@ -75,7 +75,7 @@ addEventListener('keydown', (e) => {
   if (e.key === 'p' || e.key === 'P') { if (S?.timer) send({ t: 'timer', action: S.timer.running ? 'pause' : 'resume' }); }
 });
 
-const STEP_ICON = { intro: '▸', question: '?', review: '✓', leaderboard: '≡', final: '★' };
+const STEP_ICON = { rules: '§', intro: '▸', question: '?', review: '✓', leaderboard: '≡', final: '★' };
 
 function render() {
   if (!S) return;
@@ -150,6 +150,8 @@ function renderStep() {
     html += `<span class="badge">${S.scene === 'fire' ? 'Openhaard' : 'Aanmelden'}</span>
       <h2>${S.scene === 'fire' ? 'De openhaard brandt op het grote scherm' : 'Teams kunnen zich aanmelden via de QR-code'}</h2>
       <p>${S.teams.length} ${S.teams.length === 1 ? 'team' : 'teams'} aangemeld. Klaar? Klik op <b>Quiz tonen</b> of kies een stap links.</p>`;
+  } else if (s.type === 'rules') {
+    html += `<span class="badge">Spelregels</span><h2>De spelregels staan op het grote scherm</h2><ol>${(S.rules || []).map(r => `<li>${esc(r)}</li>`).join('')}</ol><p>Volgende stap: ronde 1.</p>`;
   } else if (s.type === 'intro') {
     html += `<span class="badge">Ronde-intro</span><h2>Ronde ${S.roundIndex + 1}: ${esc(S.round.title)}</h2><p>${esc(S.round.description)}</p><p>${S.round.count} vragen</p>`;
   } else if (s.type === 'question' || s.type === 'review') {
@@ -163,7 +165,7 @@ function renderStep() {
            <div>🎵 A: ${esc(S.solution.older.songDateText)} · 🎵 B: ${esc(S.solution.older.birthdateText)}</div>`
         : `<h2>Wie is ouder: ${esc(q.song.title)}${q.song.artist ? ` (${esc(q.song.artist)})` : ''} of ${esc(q.person.name)}?</h2>
          <div>${q.person.photo ? `<img src="${esc(q.person.photo)}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px">` : ''}🎵 ${esc(S.solution.older.songDateText)} · 👤 ${esc(S.solution.older.birthdateText)}</div>`)
-      : `<h2 class="qt">${qTextHtml(q.text)}</h2>`;
+      : `<h2 class="qt">${qTextHtml(q.text)}</h2>${q.image ? `<img class="qThumb" src="${esc(q.image)}" alt="">` : ''}`;
     if (q.type === 'mc') html += `<div>${q.options.map((o, i) => `<div>${i === S.solution.correct ? '✅' : '▫️'} <b>${LETTERS[i]}</b>: ${esc(o)}</div>`).join('')}</div>`;
     html += `<div class="sol">Juiste antwoord: <b>${esc(S.solution.label)}</b>${q.type === 'open' && S.solution.answers.length > 1 ? ` <span style="color:#7b6d89">(ook goed: ${S.solution.answers.slice(1).map(esc).join(', ')})</span>` : ''}${q.type === 'duo' ? ` <span style="color:#7b6d89">· 1e nummer ook goed: ${S.solution.answers.slice(1).map(esc).join(', ') || '–'} · 2e nummer ook goed: ${S.solution.answers2.slice(1).map(esc).join(', ') || '–'}</span>` : ''}${S.solution.note ? `<br><i>${esc(S.solution.note)}</i>` : ''}</div>`;
 
@@ -174,6 +176,7 @@ function renderStep() {
         ${st === 'playing' ? `<button class="btn" data-audio="pause">⏸ Pauze</button>` : `<button class="btn" data-audio="play">▶ Afspelen</button>`}
         <button class="btn" data-audio="restart">⟲ Opnieuw</button>
         <button class="btn" data-audio="stop">■ Stop</button>
+        <span class="qvol"><button class="btn" data-qvol="-1" title="Zachter">🔉 −</button><b>${Math.round(curQVol() * 100)}%</b><button class="btn" data-qvol="1" title="Harder">+ 🔊</button></span>
       </div>`;
     }
     if (isQ) {
@@ -223,6 +226,7 @@ function renderStep() {
   $$('[data-timer]', card).forEach(b => b.onclick = () => send({ t: 'timer', action: b.dataset.timer, seconds: Number(b.dataset.sec) || undefined }));
   $$('[data-judge]', card).forEach(b => b.onclick = () => send({ t: 'judge', qid: q.id, teamId: b.dataset.team, part: Number(b.dataset.part) || 0, value: b.dataset.judge === 'auto' ? null : b.dataset.judge === '1' }));
   $$('[data-audio]', card).forEach(b => b.onclick = () => send({ t: 'audio', action: b.dataset.audio }));
+  $$('[data-qvol]', card).forEach(b => b.onclick = () => stepQVol(Number(b.dataset.qvol)));
   $$('[data-spot]', card).forEach(b => b.onclick = () => send({ t: 'spotlight', qid: q.id, teamId: b.dataset.spot }));
   $('[data-act=close]', card)?.addEventListener('click', () => send({ t: 'close', qid: q.id }));
   $('[data-act=reopen]', card)?.addEventListener('click', () => send({ t: 'reopen', qid: q.id }));
@@ -285,10 +289,11 @@ function renderBgm() {
     ctl.innerHTML = `
       <div class="row"><button class="btn sm ${m.on ? 'on' : ''}" data-bgm="toggle">${m.on ? '🎶 Aan' : '🔇 Uit'}</button>
       ${m.source !== 'radio' ? '<button class="btn sm" data-bgm="next" title="Volgende nummer">⏭</button>' : ''}
-      <input type="range" min="0.05" max="1" step="0.05" value="${m.volume}" id="bgmVol" title="Volume"></div>
+      <input type="range" min="0.01" max="1" step="0.01" value="${m.volume}" id="bgmVol" title="Volume"><span class="volPct">${Math.round(m.volume * 100)}%</span></div>
       <div class="hint">${SRC_LABEL[m.source]}: ${esc(bgmSummary(m))} · <a href="#" id="bgmSettings">wijzigen</a></div>
       <div class="sstat ${ss.cls}">${ss.text}</div>`;
     $$('[data-bgm]', ctl).forEach(b => b.onclick = () => send({ t: 'bgm', action: b.dataset.bgm }));
+    $('#bgmVol', ctl)?.addEventListener('input', (e) => { const p = $('.volPct', ctl); if (p) p.textContent = Math.round(e.target.value * 100) + '%'; });
     $('#bgmVol', ctl)?.addEventListener('change', (e) => send({ t: 'bgm', action: 'volume', value: Number(e.target.value) }));
     $('#bgmSettings', ctl).onclick = (e) => { e.preventDefault(); $('[data-tab=instellingen]').click(); };
   }
@@ -384,6 +389,7 @@ function fillSettings() {
     $('#juryLink').textContent = location.origin + '/jury';
     settingsFilled = true;
   }
+  renderGroups();
   const th = $('#themes');
   $('#logoPrev').hidden = !S.logo; if (S.logo) $('#logoPrev').src = S.logo; $('#logoDel').hidden = !S.logo;
   if (th.dataset.cur !== S.theme + '|' + S.logo) {
@@ -427,3 +433,28 @@ $('#importQuiz').onchange = async (e) => {
   e.target.value = '';
 };
 $('#loadDemo').onclick = () => { if (confirm('Alle huidige vragen vervangen door de startvragen?')) send({ t: 'loadDemo' }); };
+
+// volume van de muziekfragmenten (stappen van 5%; snel klikken telt door, ook voor de server terugmeldt)
+let qVolLocal = null, qVolTimer;
+function curQVol() { return qVolLocal ?? S.qVolume ?? 1; }
+function stepQVol(dir) {
+  const v = Math.round(Math.max(0.05, Math.min(1, curQVol() + dir * 0.05)) * 100) / 100;
+  qVolLocal = v; clearTimeout(qVolTimer); qVolTimer = setTimeout(() => { qVolLocal = null; render(); }, 1500);
+  send({ t: 'qvolume', value: v });
+  render();
+}
+
+// groepen (markten bij Wie zoeken we?) aan/uit
+function renderGroups() {
+  const card = $('#groupCard');
+  const list = S.groups || [];
+  card.hidden = !list.length;
+  const sig = JSON.stringify(list);
+  if (!list.length || card.dataset.sig === sig) return;
+  card.dataset.sig = sig;
+  card.innerHTML = `<h3>Markt achter de vraag (${esc(list[0].round || 'Wie zoeken we?')})</h3>
+    <p>Aan: "Welke mannelijke collega zoeken we? <b>(Finance)</b>". Uit: zonder markt erachter. De vragen zelf doen altijd mee.</p>
+    <div class="groupList">${list.map(g => `<label class="grp ${g.on ? 'on' : ''}"><input type="checkbox" data-group="${esc(g.name)}" ${g.on ? 'checked' : ''}>
+      <span class="sw"></span><b>${esc(g.name)}</b><span class="hint">${g.count} ${g.count === 1 ? 'vraag' : 'vragen'}</span></label>`).join('')}</div>`;
+  $$('[data-group]', card).forEach(i => i.onchange = () => send({ t: 'groups', group: i.dataset.group, on: i.checked }));
+}

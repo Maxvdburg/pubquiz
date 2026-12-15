@@ -18,13 +18,15 @@ Een live pubquiz voor op een groot scherm. Teams scannen een QR-code en spelen m
 
 ## Wat kan het?
 
-- **Groot scherm** (`/scherm`): openhaard, QR-code om aan te melden, vragen met timer, muziek, foto's, antwoorden bespreken, tussenstanden en een eindstand met podium.
+- **Groot scherm** (`/scherm`): openhaard, QR-code om aan te melden, een spelregels-slide, vragen met timer, muziek, foto's, antwoorden bespreken, tussenstanden en een eindstand met podium.
 - **Teams** (`/`): één telefoon per team, teamnaam kiezen en antwoorden. Valt een telefoon uit, dan komt het team na herladen gewoon terug.
-- **Quizmaster** (`/beheer` op de laptop, `/mobiel` op je telefoon): vragen doorklikken, timer, muziek, antwoorden goed- of afkeuren, een antwoord groot uitlichten, bonuspunten.
+- **Quizmaster** (`/beheer` op de laptop, `/mobiel` op je telefoon): vragen doorklikken, timer, volume van radio en fragmenten, antwoorden goed- of afkeuren (ook op mobiel direct onder de vraag), een antwoord groot uitlichten, bonuspunten en opnieuw beginnen.
 - **Jury** (`/jury`) en **redactie** (`/redactie`): helpers die antwoorden beoordelen of samen met jou vragen maken, elk met een eigen pincode.
 - **Vraagtypes**: open vraag, meerkeuze, schatting, twee antwoorden, en *wie is ouder?* (twee nummers of een nummer tegen een persoon; de app rekent zelf).
 - **Slim nakijken**: kleine typfouten worden goedgekeurd, twijfelgevallen krijgen een ⚠️ en keur je met één tik goed.
-- **Muziek**: mp3 of YouTube per vraag met start- en stopseconde, plus achtergrondmuziek (kerstradio, YouTube-mix of eigen mp3's) die vanzelf stil wordt als een vraag muziek speelt.
+- **Muziek**: mp3 of YouTube per vraag met start- en stopseconde, plus achtergrondmuziek (kerstradio, YouTube-mix of eigen mp3's) die stil blijft zolang er een vraag met muziek op het scherm staat. Het volume van de radio (vanaf 1%) en van de fragmenten regel je los, vanaf de laptop of je telefoon.
+- **Foto's groot op het scherm**: een vraag met afbeelding krijgt een compacte kop en de foto vult de rest van het scherm. De foto staat ook in het beheer, op `/mobiel` en bij de jury.
+- **Wie zoeken we?**: persoonsvragen met foto. Kies in de redactie man of vrouw en een team, dan wordt de vraag vanzelf *Welke mannelijke collega zoeken we? (Finance)*. Met een schakelaar per team zet je het team achter de vraag aan of uit.
 - **Testmodus**: één venster met het grote scherm, twee telefoons en nep-teams, in een aparte testkamer. Getest met 40 teams tegelijk.
 - **Thema's**: Klassiek, Kerstnacht, Noorderlicht en Neon disco, plus een **eigen logo** dat je zelf uploadt.
 - **Altijd een winnaar**: bij gelijke punten wint het team dat in totaal het snelst antwoordde.
@@ -76,7 +78,7 @@ Lokaal proberen kan ook: maak een bestand `.dev.vars` met `ADMIN_PIN=1234` en st
 
 1. Sluit een laptop aan op het grote scherm of de beamer en kies **beeldscherm uitbreiden**.
 2. Open `/beheer` op je laptop en klik **Scherm-venster openen**. Sleep dat venster naar het grote scherm en druk op **F** (volledig scherm).
-3. Volgorde: 🔥 **Openhaard** → 📱 **QR-code / aanmelden** → ❓ **Quiz**. Daarna steeds **Volgende** (of pijltje rechts / spatie).
+3. Volgorde: 🔥 **Openhaard** → 📱 **QR-code / aanmelden** (teams van maximaal 4 personen) → ❓ **Quiz**, die opent met de **spelregels**. Daarna steeds **Volgende** (of pijltje rechts / spatie).
 
 Per ronde: intro → alle vragen → antwoorden bespreken (eerst de teamantwoorden, dan het juiste antwoord) → tussenstand. Aan het eind volgt de eindstand met podium.
 
@@ -84,6 +86,8 @@ Per ronde: intro → alle vragen → antwoorden bespreken (eerst de teamantwoord
 - **Iedereen heeft geantwoord**: je krijgt een melding met een geluidje (en op `/mobiel` trilt je telefoon).
 - **Teams**: hernoemen, bonuspunten (+/−) of verwijderen in de rechterkolom van het beheer.
 - **Antwoord uitlichten**: klik op ★ naast een teamantwoord en het komt groot midden op het scherm.
+- **Opnieuw beginnen vanaf je telefoon**: op `/mobiel` (tabblad Teams, of Nu zolang de quiz nog niet loopt) wis je met twee tikken alle antwoorden, scores en gesloten vragen van een proefronde, met of zonder teams. Zijn er nog restanten van een eerdere sessie, dan zie je daar een waarschuwing. Doe dit vlak voor de start, anders kan een vraag direct op *Tijd is om!* staan.
+- **Spelregels**: staan in `RULES` bovenin [`src/worker.js`](src/worker.js); pas ze daar aan.
 
 ### Geluid op het grote scherm
 
@@ -112,7 +116,7 @@ Bewerken doe je in `/beheer` → **Vragen**, of samen met anderen via `/redactie
 De startvragen staan in [`src/demo.js`](src/demo.js) en verschijnen bij de eerste start:
 
 1. **Kerstfilms in tendertaal**: tien bekende kerstfilms beschreven in vergader- en aanbestedingsjargon, plus vijf scènes waar je zelf een screenshot bij uploadt.
-2. **Wie zoeken we?**: lege plekken voor foto's. Tip: laat een AI-tool een plaatje maken van een collega of familielid, vol hints over hobby's en werk.
+2. **Wie zoeken we?**: één voorbeeld dat meteen werkt (een getekende kerstman) en lege plekken voor je eigen foto's. Tip: laat een AI-tool een plaatje maken van een collega of familielid, vol hints over hobby's en werk.
 3. **Muziek**: *maak de songtekst af* (zelf invullen), *wie is ouder?* met kerstnummers, en *welk kerstnummer zoeken we?* met een omschrijving en feitjes.
 4. **Kerst**: cadeaus, gekke kerstgewoontes uit andere landen en lastige kerstweetjes.
 

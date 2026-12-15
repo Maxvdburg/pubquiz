@@ -54,6 +54,8 @@
 .qt .qLead { display: block; font-size: .72em; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
 .qt .qBody { display: block; font-weight: 600; }
 .qt .qFacts { margin: .4em 0 0; padding-left: 1.1em; font-size: .8em; font-weight: 400; }
+
+.qThumb { display: block; width: 100%; max-width: 420px; max-height: 260px; object-fit: contain; border-radius: 10px; margin: 6px 0 10px; background: #f2eff6; }
 </style>
 </head>
 <body>
@@ -130,7 +132,7 @@ $$('.filters button').forEach(b => b.onclick = () => { filter = b.dataset.f; $$(
 function nowLabel() {
   if (S.scene !== 'quiz') return { t: S.scene === 'join' ? 'Teams melden zich aan' : 'De quiz is nog niet begonnen', s: `${S.teamCount} teams` };
   const r = S.round ? `Ronde ${S.roundIndex + 1}: ${S.round.title}` : '';
-  const map = { intro: 'Ronde-intro', question: `Vraag ${S.qIndex + 1} loopt${S.open ? '' : ' (gesloten)'}`, review: `Antwoorden bespreken: vraag ${S.qIndex + 1}`, leaderboard: 'Tussenstand', final: 'Eindstand' };
+  const map = { rules: 'Spelregels', intro: 'Ronde-intro', question: `Vraag ${S.qIndex + 1} loopt${S.open ? '' : ' (gesloten)'}`, review: `Antwoorden bespreken: vraag ${S.qIndex + 1}`, leaderboard: 'Tussenstand', final: 'Eindstand' };
   return { t: map[S.stepType] || '', s: r };
 }
 
@@ -197,7 +199,7 @@ function render() {
       : `<b>${esc(q.solution.label)}</b>${q.type === 'open' && q.solution.answers.length > 1 ? ` (ook: ${q.solution.answers.slice(1).map(esc).join(', ')})` : ''}`;
     return `<section class="q ${live ? 'cur' : ''}">
       ${live ? '<span class="tag live">Nu</span>' : ''}<span class="tag">Vraag ${q.index + 1}</span><span class="tag">${{ mc: 'Meerkeuze', open: 'Open', estimate: 'Schatting', duo: 'Twee antwoorden', older: 'Wie is ouder' }[q.type]}</span>
-      <h2 class="qt">${qTextHtml(q.text)}</h2>
+      <h2 class="qt">${qTextHtml(q.text)}</h2>${q.image ? `<img class="qThumb" src="${esc(q.image)}" alt="">` : ''}
       <div class="sol">Juist: ${sol}${q.solution.note ? `<br><i>${esc(q.solution.note)}</i>` : ''}</div>
       ${rows.length ? rows.map(r => r.html).join('') : total ? `<div class="allgood">✓ Niets te beoordelen (${total} antwoorden goed)</div>` : `<div class="empty">Nog geen antwoorden binnen.</div>`}
     </section>`;

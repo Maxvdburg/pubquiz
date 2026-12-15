@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b3a5c"/><stop offset="1" stop-color="#0d1f33"/></linearGradient></defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <g fill="#fff" opacity=".8"><circle cx="90" cy="80" r="5"/><circle cx="700" cy="120" r="6"/><circle cx="640" cy="40" r="4"/><circle cx="160" cy="220" r="4"/><circle cx="720" cy="300" r="5"/><circle cx="60" cy="380" r="6"/><circle cx="250" cy="60" r="3"/><circle cx="560" cy="180" r="3"/></g>
+  <rect y="520" width="800" height="80" fill="#e8f0f8"/>
+  <!-- muts -->
+  <path d="M260 250 Q330 90 520 140 Q600 160 610 250 Z" fill="#c8102e"/>
+  <circle cx="615" cy="250" r="34" fill="#fff"/>
+  <rect x="240" y="240" width="320" height="50" rx="25" fill="#fff"/>
+  <!-- gezicht -->
+  <ellipse cx="400" cy="330" rx="120" ry="95" fill="#f2c4a2"/>
+  <circle cx="355" cy="315" r="11" fill="#2b2b2b"/><circle cx="445" cy="315" r="11" fill="#2b2b2b"/>
+  <circle cx="358" cy="311" r="3.5" fill="#fff"/><circle cx="448" cy="311" r="3.5" fill="#fff"/>
+  <ellipse cx="400" cy="350" rx="22" ry="17" fill="#e08a7a"/>
+  <circle cx="325" cy="352" r="18" fill="#f0a39a" opacity=".6"/><circle cx="475" cy="352" r="18" fill="#f0a39a" opacity=".6"/>
+  <!-- baard -->
+  <path d="M275 345 Q280 520 400 535 Q520 520 525 345 Q500 410 400 400 Q300 410 275 345 Z" fill="#fff"/>
+  <path d="M345 385 Q400 360 455 385 Q430 400 400 395 Q370 400 345 385 Z" fill="#fff" stroke="#e6e6e6" stroke-width="3"/>
+  <path d="M380 420 Q400 435 420 420" stroke="#b5655a" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <!-- wenkbrauwen -->
+  <path d="M330 290 Q355 275 378 290" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <path d="M422 290 Q445 275 470 290" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"/>
+</svg>

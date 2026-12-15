@@ -59,3 +59,7 @@
   .qrow .tag, .qrow .acts { grid-column: 2; }
 }
 .qrow .rebusSum { font-size: 20px; margin-left: 6px; letter-spacing: 2px; }
+
+/* persoonsvraag: vraagtekst wordt automatisch gemaakt */
+textarea.auto { background: #f4f1f8; color: #4a3d5c; }
+.whoRow { margin-bottom: 8px; }

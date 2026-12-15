@@ -129,8 +129,20 @@ function olderOptions(q) {
 }
 
 // ---------- stappen van de quiz ----------
+// spelregels: eerste slide na de QR-code, vóór ronde 1
+export const RULES = [
+  'Geen telefoon of laptop gebruiken om antwoorden op te zoeken. Je telefoon is alleen om antwoorden in te vullen.',
+  'Overleggen mag binnen je eigen team, niet met andere teams. Niet voorzeggen en niet afkijken.',
+  'Tijd om? Dan gaat het antwoordveld dicht. Wat dan niet is ingestuurd, telt niet.',
+  'Spelling hoeft niet perfect. Is je antwoord herkenbaar, dan keurt de quizmaster het goed.',
+  'De quizmaster heeft altijd gelijk.',
+  'Stil bij de muziekfragmenten, zodat iedereen het kan horen.',
+  'Gelijke stand? Dan beslist de quizmaster.',
+  'Plezier gaat boven winnen!',
+];
 export function buildSteps(quiz) {
   const steps = [];
+  if (quiz.showRules !== false && (quiz.rounds || []).some(r => r.questions.some(isPlayable))) steps.push({ type: 'rules' });
   (quiz.rounds || []).forEach((r, ri) => {
     const qs = r.questions.filter(isPlayable);
     if (!qs.length) return; // ronde zonder speelbare vragen slaan we over
@@ -141,6 +153,18 @@ export function buildSteps(quiz) {
   });
   steps.push({ type: 'final' });
   return steps;
+}
+// groepen (bv. markten bij Wie zoeken we?) met het aantal speelbare vragen en of ze aan staan
+function quizGroups(quiz) {
+  const hidden = quiz.hideGroupLabels || [];
+  const map = new Map();
+  for (const r of quiz.rounds || []) for (const q of r.questions || []) {
+    if (!q.group) continue;
+    const e = map.get(q.group) || { name: q.group, round: r.title, count: 0, on: !hidden.includes(q.group) };
+    if (isPlayable(q)) e.count++;
+    map.set(q.group, e);
+  }
+  return [...map.values()];
 }
 const stepKey = (s) => s ? `${s.type}:${s.rid || ''}:${s.qid || ''}` : '';
 
@@ -169,6 +193,7 @@ export class QuizRoom {
       revealed: {},          // qid -> true (juiste antwoord getoond in review)
       showAnswers: {},       // qid -> true (teamantwoorden getoond in review)
       audio: null,           // { qid, state: playing|paused|stopped, restart, seq }
+      qVolume: 1,            // volume van de muziekfragmenten bij vragen (0.05–1)
       theme: 'klassiek',     // vormgeving, zie THEMES
       bgm: { ...BGM_DEFAULT }, // achtergrondmuziek: radio, YouTube of eigen mp3's
       fireVideo: '',
@@ -473,12 +498,16 @@ export class QuizRoom {
     ws.send(JSON.stringify({ t: 'toast', message: 'Opgeslagen' }));
   }
 
-  // na elke wijziging aan de vragen: stappen opnieuw opbouwen, huidige stap vasthouden
-  async quizChanged(by) {
-    const cur = stepKey(this.steps[this.game.step]);
+  // stappen opnieuw opbouwen en de huidige stap vasthouden
+  rebuildSteps() {
+    const cur = stepKey(this.steps?.[this.game.step]);
     this.steps = buildSteps(this.quiz);
     const idx = this.steps.findIndex(s => stepKey(s) === cur);
-    this.game.step = idx >= 0 ? idx : Math.min(this.game.step, this.steps.length - 1);
+    this.game.step = idx >= 0 ? idx : Math.max(0, Math.min(this.game.step, this.steps.length - 1));
+  }
+  // na elke wijziging aan de vragen: stappen opnieuw opbouwen, huidige stap vasthouden
+  async quizChanged(by) {
+    this.rebuildSteps();
     await this.save('quiz', 'game');
     const msg = JSON.stringify({ t: 'quiz', quiz: this.quiz, by, demo: demoRounds() });
     for (const ws of [...this.ctx.getWebSockets('admin'), ...this.ctx.getWebSockets('editor')]) { try { ws.send(msg); } catch {} }
@@ -500,9 +529,9 @@ export class QuizRoom {
         if (!r.ok) throw new Error('Kon de vragen niet ophalen');
         const data = await r.json();
         this.quiz = sanitizeQuiz(data.quiz || data);
-        this.steps = buildSteps(this.quiz);
         const pub = await main.fetch(new Request('https://quiz/api/public')).then(r => r.json()).catch(() => ({}));
         this.game = { ...this.freshGame(), title: pub.title ?? g.title, subtitle: pub.subtitle ?? g.subtitle, snow: pub.snow ?? g.snow, theme: pub.theme || g.theme, logo: pub.logo ?? g.logo, bgm: pub.bgm || g.bgm, scene: 'join' };
+        this.steps = buildSteps(this.quiz);
         this.answers = {};
         if (msg.teams !== false) {
           this.teams = {};
@@ -525,7 +554,7 @@ export class QuizRoom {
         if (msg.action === 'toggle') m.on = !m.on;
         else if (msg.action === 'on' || msg.action === 'off') m.on = msg.action === 'on';
         else if (msg.action === 'next') m.skip = (m.skip || 0) + 1;
-        else if (msg.action === 'volume') m.volume = Math.max(0.02, Math.min(1, Number(msg.value) || 0.35));
+        else if (msg.action === 'volume') m.volume = Math.max(0.01, Math.min(1, Number(msg.value) || 0.35));
         else if (msg.action === 'source' && ['radio', 'youtube', 'files'].includes(msg.value)) m.source = msg.value;
         else if (msg.action === 'radio') { const u = httpUrl(msg.value); if (!u) throw new Error('Geen geldige stream-link (moet met https:// beginnen)'); m.radio = u; m.source = 'radio'; }
         else if (msg.action === 'youtube') { const u = httpUrl(msg.value); if (!u || !/youtu\.?be/.test(u)) throw new Error('Geen geldige YouTube-link'); m.youtube = u; m.source = 'youtube'; }
@@ -602,6 +631,21 @@ export class QuizRoom {
         else if (msg.action === 'stop') g.audio = { qid: q.id, state: 'stopped', restart: false, seq };
         break;
       }
+      case 'groups': {
+        // markt wel/niet achter de vraag tonen ("Welke mannelijke collega zoeken we? (Finance)")
+        const name = String(msg.group || '').slice(0, 40);
+        const set = new Set(this.quiz.hideGroupLabels || []);
+        if (msg.on) set.delete(name); else set.add(name);
+        this.quiz.hideGroupLabels = [...set];
+        this.quiz = sanitizeQuiz(this.quiz);
+        await this.quizChanged('Quizmaster');
+        break;
+      }
+      case 'qvolume': {
+        const v = Number(msg.value);
+        if (Number.isFinite(v)) g.qVolume = Math.round(Math.min(1, Math.max(0.05, v)) * 100) / 100;
+        break;
+      }
       case 'judge':
         await this.setJudgement(msg, 'Quizmaster');
         break;
@@ -655,8 +699,9 @@ export class QuizRoom {
         return;
       case 'resetGame': {
         // antwoorden en voortgang wissen, teams en vragen blijven
-        const keep = { fireVideo: g.fireVideo, logo: g.logo, snow: g.snow, title: g.title, subtitle: g.subtitle, juryPin: g.juryPin, editorPin: g.editorPin, theme: g.theme, bgm: g.bgm };
+        const keep = { qVolume: g.qVolume, fireVideo: g.fireVideo, logo: g.logo, snow: g.snow, title: g.title, subtitle: g.subtitle, juryPin: g.juryPin, editorPin: g.editorPin, theme: g.theme, bgm: g.bgm };
         this.game = { ...this.freshGame(), ...keep };
+        this.steps = buildSteps(this.quiz);
         this.answers = {};
         for (const t of Object.values(this.teams)) t.bonus = 0;
         if (msg.teams) {
@@ -876,6 +921,7 @@ export class QuizRoom {
       qIndex: step.qn ? step.qn - 1 : null,
       timer: g.timer && q && g.timer.qid === q.id ? g.timer : null,
       open: isOpen,
+      ...(step.type === 'rules' ? { rules: RULES } : {}),
     };
     const publicQ = q ? this.publicQuestion(q) : null;
 
@@ -931,6 +977,8 @@ export class QuizRoom {
       audio: g.audio && q && g.audio.qid === q.id ? g.audio : null,
       spotlight,
       bgm: normBgm(g.bgm),
+      qVolume: g.qVolume ?? 1,
+      groups: quizGroups(this.quiz),
     };
     if (role === 'screen') return screen;
 
@@ -943,6 +991,9 @@ export class QuizRoom {
       editorPin: this.editorPin,
       judges: this.connected('judge', exclude).map(a => a.name),
       editors: this.connected('editor', exclude).map(a => a.name),
+      // sporen van een eerdere sessie (voor de waarschuwing 'opnieuw beginnen')
+      closedCount: Object.keys(g.closed || {}).length,
+      answerCount: Object.values(this.answers).reduce((n, b) => n + Object.keys(b || {}).length, 0),
       steps: steps.map(s => ({ ...s, label: this.stepLabel(s) })),
       solution: q ? solution(q) : null,
       answers: list,
@@ -962,6 +1013,7 @@ export class QuizRoom {
       case 'review': return `Antwoord ${s.qn}: ${short(qt)}`;
       case 'leaderboard': return `Tussenstand na ronde ${rn}`;
       case 'final': return 'Eindstand';
+      case 'rules': return 'Spelregels';
     }
     return s.type;
   }
@@ -1083,6 +1135,8 @@ export function sanitizeQuestion(q, seen) {
     time: Math.max(0, Math.min(600, Number(q.time ?? 0) || 0)),
     draft: !!q.draft,
   };
+  if (q.group) out.group = str(q.group, 40);
+  if (q.sex === 'm' || q.sex === 'v') out.sex = q.sex;
   if (q.updatedBy) { out.updatedBy = str(q.updatedBy, 40); out.updatedAt = Number(q.updatedAt) || 0; }
   if (type === 'mc') {
     out.options = (q.options || []).map(o => String(o).slice(0, 160)).slice(0, 6);
@@ -1112,7 +1166,7 @@ export function sanitizeQuestion(q, seen) {
 export function sanitizeQuiz(input) {
   if (!input || !Array.isArray(input.rounds)) throw new Error('Ongeldig quizbestand');
   const seen = new Set();
-  return {
+  const out = {
     title: str(input.title || 'Kerstpubquiz', 100),
     rounds: input.rounds.slice(0, 30).map(r => ({
       id: String(r.id || uid()).replace(/[^\w-]/g, '').slice(0, 40) || uid(),
@@ -1123,4 +1177,14 @@ export function sanitizeQuiz(input) {
       questions: (r.questions || []).slice(0, 60).map(q => sanitizeQuestion(q, seen)),
     })),
   };
+  const hide = [...new Set((input.hideGroupLabels || []).map(s => str(s, 40)).filter(Boolean))].slice(0, 30);
+  if (hide.length) out.hideGroupLabels = hide;
+  // persoonsvragen: de vraagtekst volgt uit man/vrouw en de markt
+  for (const r of out.rounds) for (const q of r.questions) if (q.type === 'open' && (q.sex || q.group)) q.text = whoText(q, hide);
+  return out;
+}
+// "Welke mannelijke collega zoeken we? (Finance)": man/vrouw kies je in de redactie, de markt kan per markt uit
+export function whoText(q, hide = []) {
+  const kind = q.sex === 'v' ? 'vrouwelijke ' : q.sex === 'm' ? 'mannelijke ' : '';
+  return `Welke ${kind}collega zoeken we?${q.group && !hide.includes(q.group) ? ` (${q.group})` : ''}`;
 }

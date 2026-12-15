@@ -51,13 +51,13 @@ function render() {
     key = k;
     content.innerHTML = '';
     if (S.scene === 'join') buildJoin();
-    else if (S.scene === 'quiz') ({ intro: buildIntro, question: buildQuestion, review: buildReview, leaderboard: buildBoard, final: buildFinal })[S.stepType]?.();
+    else if (S.scene === 'quiz') ({ rules: buildRules, intro: buildIntro, question: buildQuestion, review: buildReview, leaderboard: buildBoard, final: buildFinal })[S.stepType]?.();
   }
   patch();
   syncSpot();
   syncAudio();
   syncBg();
-  syncYouTube();
+  syncYouTube(); syncQVolume();
 }
 
 // ---------- uitgelicht antwoord ----------
@@ -94,8 +94,8 @@ function buildJoin() {
         <h1>${esc(S.title)}</h1>
         <div class="sub">${esc(S.subtitle)}</div>
         <ol>
-          <li><span class="n">1</span>Pak één telefoon per team</li>
-          <li><span class="n">2</span>Scan de QR-code</li>
+          <li><span class="n">1</span>Vorm een team van maximaal 4 personen</li>
+          <li><span class="n">2</span>Pak één telefoon per team en scan de QR-code</li>
           <li><span class="n">3</span>Kies een teamnaam en wacht op de eerste vraag</li>
         </ol>
       </div>
@@ -118,6 +118,15 @@ function patchJoin() {
 }
 
 // ---------- ronde-intro ----------
+function buildRules() {
+  const rules = S.rules || [];
+  content.innerHTML = `
+    <div class="rules fade-in">
+      <div class="r">Voordat we beginnen</div>
+      <h2>Spelregels</h2>
+      <ol>${rules.map(r => `<li>${esc(r)}</li>`).join('')}</ol>
+    </div>`;
+}
 function buildIntro() {
   const r = S.round;
   content.innerHTML = `
@@ -155,7 +164,7 @@ function buildQuestion() {
   }
   content.innerHTML = `
     ${kicker()}
-    <div class="question">
+    <div class="question ${q.image && q.type === 'open' ? 'imgq' : ''}">
       <div class="qhead fade-in"><div class="qnum">${n}</div><div class="qtext ${isRichText(q.text) ? 'rich' : q.text.length > 140 ? 'long' : ''}">${qTextHtml(q.text)}</div></div>
       <div class="qbody ${q.image && q.type === 'open' ? 'big' : ''}">${q.rebus ? `<div class="rebus fade-in">${esc(q.rebus)}</div>` : ''}${q.image ? `<img class="qimg fade-in" src="${esc(q.image)}" alt="">` : ''}${body}</div>
     </div>
@@ -168,6 +177,9 @@ function patchQuestion() {
   const done = new Set(S.answered);
   bar.innerHTML = `<span class="count">${done.size}/${S.teams.length}</span>` +
     S.teams.map(t => `<span class="chip ${done.has(t.id) ? 'on' : ''}">${esc(t.name)}</span>`).join('');
+  // zoveel teams dat de balk meerdere regels wordt: de vraag (en een foto) schuift mee omhoog, niets valt eroverheen
+  const qEl = $('.question');
+  if (qEl) { const need = bar.offsetHeight + (parseFloat(getComputedStyle(bar).bottom) || 56) + 40; qEl.style.paddingBottom = need > 210 ? need + 'px' : ''; }
   tickTimer();
 }
 
@@ -411,6 +423,7 @@ function syncAudio() {
   const src = a && S.question?.audio ? S.question.audio : '';
   if (!a || !src) { if (!player.paused) player.pause(); if (!S.question?.youtube) document.body.classList.remove('playing'); return; }
   if (src !== audioSrc) { audioSrc = src; player.src = src; }
+  player.volume = qVol();
   if (a.seq === audioSeq) return;
   audioSeq = a.seq;
   const start = S.question.audioStart || 0;
@@ -648,6 +661,14 @@ addEventListener('message', (e) => {
   const q = S?.question, end = q?.audioEnd || 0;
   if (end > (q?.audioStart || 0) && t >= end && S.audio?.state === 'playing') ytCmd('pauseVideo');
 });
+// volume van de vraagfragmenten, in te stellen vanuit beheer en mobiel (ook tijdens het afspelen)
+const qVol = () => Math.min(1, Math.max(0.05, S?.qVolume ?? 1));
+let ytQVol = null;
+function syncQVolume() {
+  if (!player.paused || audioSrc) player.volume = qVol();
+  const v = Math.round(qVol() * 100);
+  if (ytFrame && ytReady && v !== ytQVol) { ytQVol = v; ytCmd('setVolume', [v]); }
+}
 function ytCmd(func, args = []) { try { ytFrame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*'); } catch {} }
 function syncYouTube() {
   if (PREVIEW && !SOUND) return;
@@ -666,7 +687,7 @@ function syncYouTube() {
     ytCurId = id; ytReady = false; ytSeq = a.seq; ytTime = start;
     box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&autoplay=${a.state === 'playing' ? 1 : 0}&controls=0&rel=0&playsinline=1&modestbranding=1&start=${start}${q.audioEnd > start ? `&end=${Math.ceil(q.audioEnd)}` : ''}&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media" title="Muziek"></iframe>`;
     ytFrame = box.querySelector('iframe');
-    ytFrame.onload = () => { ytReady = true; try { ytFrame.contentWindow.postMessage(JSON.stringify({ event: 'listening' }), '*'); } catch {} };
+    ytFrame.onload = () => { ytReady = true; ytQVol = null; try { ytFrame.contentWindow.postMessage(JSON.stringify({ event: 'listening' }), '*'); } catch {} syncQVolume(); };
   } else if (a.seq !== ytSeq && ytReady) {
     ytSeq = a.seq;
     const end = q.audioEnd || 0;

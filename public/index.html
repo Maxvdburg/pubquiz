@@ -171,6 +171,7 @@ function build(k) {
   const me = S.me;
   let icon = '👀', title = 'Kijk naar het grote scherm', text = '';
   if (S.scene !== 'quiz') { icon = '🔥'; title = 'Jullie zijn binnen!'; text = 'Zodra de quiz begint, verschijnen hier de antwoordknoppen.'; }
+  else if (S.stepType === 'rules') { icon = '📜'; title = 'Spelregels'; text = 'Lees mee op het grote scherm. Telefoon alleen gebruiken om antwoorden in te vullen!'; }
   else if (S.stepType === 'intro') { icon = '🎄'; title = `Ronde ${S.roundIndex + 1}: ${esc(S.round?.title || '')}`; text = 'Zo komt de eerste vraag eraan.'; }
   else if (S.stepType === 'question') { icon = '⏱️'; title = 'De tijd is om'; text = 'Jullie antwoord is binnen. Even wachten op de volgende vraag.'; }
   else if (S.stepType === 'review') { icon = '🧐'; title = 'We lopen de antwoorden door'; text = 'Kijk mee op het grote scherm.'; }

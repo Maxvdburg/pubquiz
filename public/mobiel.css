@@ -127,3 +127,25 @@ main { padding: 12px 12px 150px; }
 .a.one .row .btn { flex: none; width: 46px; padding-left: 0; padding-right: 0; font-size: 18px; }
 .a.one .row .btn.spot { flex: none; width: 40px; }
 .a .row .btn.ok:not(.on), .a .row .btn.no:not(.on) { opacity: .55; }
+
+.qThumb { display: block; width: 100%; max-width: 420px; max-height: 260px; object-fit: contain; border-radius: 10px; margin: 6px 0 10px; background: #f2eff6; }
+
+.resetCard h3 { margin: 0 0 6px; font-size: 17px; }
+.resetCard p { margin: 0 0 10px; font-size: 14px; color: #5b4d69; }
+.resetCard .btn { width: 100%; margin-bottom: 8px; }
+.resetCard .btn.danger { background: #b3261e; color: #fff; border-color: #b3261e; }
+.resetCard .btn.armed { outline: 3px solid #f2a33a; }
+.resetCard .hint { font-size: 13px; color: #7b6d89; }
+
+.groupsCard h3 { margin: 0 0 8px; font-size: 17px; }
+.grpRow { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 6px; background: none; border: 0; border-bottom: 1px solid #eee8f3; font: inherit; font-size: 16px; color: inherit; text-align: left; }
+.grpRow .sw { width: 44px; height: 26px; border-radius: 13px; background: #cfc6da; position: relative; flex: none; transition: background .2s; }
+.grpRow .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .2s; }
+.grpRow.on .sw { background: var(--purple); }
+.grpRow.on .sw::after { left: 21px; }
+.grpRow .cnt { margin-left: auto; color: #7b6d89; font-size: 14px; }
+.grpRow:not(.on) b { color: #9a8fa8; }
+.groupsCard .hint { font-size: 13px; color: #7b6d89; margin-top: 8px; }
+
+.rulesList { margin: 8px 0 0; padding-left: 22px; line-height: 1.4; }
+.rulesList li { margin-bottom: 4px; }

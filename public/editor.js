@@ -89,6 +89,13 @@ async function upload(blob, pin, name) {
 
 export function mountEditor(root, { send, getPin, toast, role }) {
   let quiz = null, demo = [];
+  // persoonsvraag: zelfde tekst als de server maakt
+  const whoText = (q) => {
+    const kind = q.sex === 'v' ? 'vrouwelijke ' : q.sex === 'm' ? 'mannelijke ' : '';
+    const hide = quiz?.hideGroupLabels || [];
+    return `Welke ${kind}collega zoeken we?${q.group && !hide.includes(q.group) ? ` (${q.group})` : ''}`;
+  };
+  const groupNames = () => [...new Set((quiz?.rounds || []).flatMap(r => r.questions.map(x => x.group)).filter(Boolean))];
   const open = new Map();    // qid -> { draft, roundId, baseUpdatedAt, isNew }
   const roundEdits = new Map(); // roundId -> draft meta
   const collapsed = new Set();
@@ -191,7 +198,15 @@ export function mountEditor(root, { send, getPin, toast, role }) {
           <button class="btn sm" data-act="delopt" data-oi="${oi}" ${q.options.length <= 2 ? 'disabled' : ''}>✕</button>
         </div>`).join('') + (q.options.length < 6 ? `<div><button class="btn sm" data-act="addopt">+ Optie</button> <span class="hint">Vink het juiste antwoord aan.</span></div>` : '');
     } else if (q.type === 'open') {
-      extra = `<label class="small">Goede antwoorden (één per regel; de eerste staat straks op het scherm). Bijna-goede antwoorden keur je live goed.
+      extra = `<div class="two whoRow">
+          <label class="small">Persoonsvraag (Wie zoeken we?)<select data-f="sex" data-live="1">
+            <option value="" ${!q.sex ? 'selected' : ''}>Nee, gewone vraag</option>
+            <option value="m" ${q.sex === 'm' ? 'selected' : ''}>Ja, een man</option>
+            <option value="v" ${q.sex === 'v' ? 'selected' : ''}>Ja, een vrouw</option></select></label>
+          <label class="small">Markt / team (optioneel)<input type="text" data-f="group" data-live="1" list="groupNames" value="${esc(q.group || '')}" placeholder="bv. Industry"></label>
+        </div>
+        <datalist id="groupNames">${groupNames().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+        <label class="small">Goede antwoorden (één per regel; de eerste staat straks op het scherm). Bijna-goede antwoorden keur je live goed.${q.sex ? ' Tip: volledige naam, voornaam en achternaam elk op een regel.' : ''}
         <textarea data-f="answers" rows="3" placeholder="The Grinch&#10;Grinch">${esc((q.answers || []).join('\n'))}</textarea></label>`;
     } else if (q.type === 'duo') {
       extra = `<div class="two">
@@ -260,7 +275,9 @@ export function mountEditor(root, { send, getPin, toast, role }) {
       ${changed ? `<div class="warnbar">⚠️ ${esc(server.updatedBy)} heeft deze vraag intussen aangepast. Opslaan overschrijft die wijziging. <button class="btn sm" data-act="reload">Hun versie laden</button></div>` : ''}
       <div class="frow">
         <label class="small">Soort<select data-f="type">${Object.entries(TYPE_NAMES).map(([t, n]) => `<option value="${t}" ${q.type === t ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-        <label class="small grow">Vraag${q.type === 'older' ? ' (kop op het scherm)' : ''}<textarea data-f="text" rows="2" placeholder="Vraagtekst">${esc(q.text || '')}</textarea></label>
+        ${q.type === 'open' && (q.sex || q.group)
+          ? `<label class="small grow">Vraag (automatisch, volgt uit man/vrouw en markt)<textarea data-f="text" rows="2" readonly class="auto">${esc(whoText(q))}</textarea></label>`
+          : `<label class="small grow">Vraag${q.type === 'older' ? ' (kop op het scherm)' : ''}<textarea data-f="text" rows="2" placeholder="Vraagtekst">${esc(q.text || '')}</textarea></label>`}
         <label class="small n">Punten<input type="number" min="0" data-f="points" value="${q.points ?? 1}"></label>
         <label class="small n">Tijd (sec)<input type="number" min="0" data-f="time" value="${q.time ?? 0}" title="0 = geen timer"></label>
       </div>
@@ -351,6 +368,7 @@ export function mountEditor(root, { send, getPin, toast, role }) {
     f.addEventListener('input', () => readForm(f));
     f.addEventListener('change', () => readForm(f));
     $('[data-f=type]', f).onchange = (e) => { readForm(f); withType(q, e.target.value); render(); };
+    $$('[data-live]', f).forEach(inp => inp.onchange = () => { readForm(f); q.text = (q.sex || q.group) ? whoText(q) : (q.text || ''); render(); });
     $$('[data-f="song.date"], [data-f="person.birthdate"], [data-f="person.name"], [data-f="song.title"], [data-f="song2.date"], [data-f="song2.title"], [data-f="vs"]', f).forEach(inp => inp.onchange = () => { readForm(f); render(); });
     $$('[data-act]', f).forEach(b => b.onclick = async () => {
       const a = b.dataset.act;

@@ -11,8 +11,15 @@ const duel = (id, a, b, note = '') => ({
   id, type: 'older', time: 20, points: 1, text: 'Wie is ouder?', note, vs: 'song',
   song: a, song2: b, person: { name: '', birthdate: '', photo: '' }, showYear: false,
 });
-// foto + naam invullen (bijvoorbeeld een AI-plaatje van een collega vol hints); zonder foto en naam doet de vraag nog niet mee
-const who = (id, label) => ({ id, type: 'open', time: 30, points: 1, text: `Wie zoeken we? (${label})`, image: '', answers: [], note: 'Zet de volledige naam, de voornaam en de achternaam elk als goed antwoord.' });
+// persoonsvraag: foto + naam invullen (bijvoorbeeld een AI-plaatje van een collega vol hints); zonder foto en naam doet de vraag nog niet mee.
+// Met man/vrouw ('m'/'v') en een team wordt de vraag automatisch "Welke mannelijke collega zoeken we? (Team)".
+const who = (id, team, name = '', sex = '', image = '') => {
+  const parts = name.split(' ');
+  // goed: volledige naam, voornaam, achternaam (en bij een tussenvoegsel ook het laatste woord)
+  const answers = name ? [name, parts[0], parts.slice(1).join(' '), ...(/^(van|de|ter|ten|den|der)$/i.test(parts[1] || '') ? [parts.at(-1)] : [])].filter((a, i, l) => a && l.indexOf(a) === i) : [];
+  const kind = sex === 'v' ? 'vrouwelijke ' : sex === 'm' ? 'mannelijke ' : '';
+  return { id, type: 'open', time: 30, points: 1, text: `Welke ${kind}collega zoeken we? (${team})`, group: team, ...(sex ? { sex } : {}), image, answers, note: name ? '' : 'Kies in de redactie man/vrouw en het team; zet de volledige naam, de voornaam en de achternaam als goed antwoord.' };
+};
 // de songtekst zelf invullen (begin van de regel in de vraag, de rest als antwoord); fragment eventueel met mp3 + stopmoment
 const lyric = (id, title, artist, note) => ({ id, type: 'open', time: 30, points: 1, text: `Maak de songtekst af – ${title} (${artist})`, answers: [], note });
 // welk kerstnummer zoeken we: een omschrijving van waar het nummer over gaat, plus een paar feitjes
@@ -60,8 +67,10 @@ export const DEMO_QUIZ = {
       title: 'Wie zoeken we?',
       description: 'Wie staat er op de foto? Tip: laat een AI-tool een plaatje maken van een collega, vol hints over hobby\'s en werk.',
       questions: [
-        who('rw1', 'team 1'), who('rw2', 'team 1'), who('rw3', 'team 2'), who('rw4', 'team 2'),
-        who('rw5', 'team 3'), who('rw6', 'team 3'),
+        // voorbeeld dat meteen werkt (een getekende kerstman); vervang hem door je eigen collega's
+        who('rw0', 'Noordpool', 'Kerstman', 'm', '/img/voorbeeld/kerstman.svg'),
+        who('rw1', 'Team 1'), who('rw2', 'Team 2'), who('rw3', 'Team 3'),
+        who('rw4', 'Team 1'), who('rw5', 'Team 2'), who('rw6', 'Team 3'),
       ],
     },
     {
