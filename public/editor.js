@@ -203,7 +203,7 @@ export function mountEditor(root, { send, getPin, toast, role }) {
             <option value="" ${!q.sex ? 'selected' : ''}>Nee, gewone vraag</option>
             <option value="m" ${q.sex === 'm' ? 'selected' : ''}>Ja, een man</option>
             <option value="v" ${q.sex === 'v' ? 'selected' : ''}>Ja, een vrouw</option></select></label>
-          <label class="small">Markt / team (optioneel)<input type="text" data-f="group" data-live="1" list="groupNames" value="${esc(q.group || '')}" placeholder="bv. Industry"></label>
+          <label class="small">Markt / team (optioneel)<input type="text" data-f="group" data-live="1" list="groupNames" value="${esc(q.group || '')}" placeholder="bv. Finance"></label>
         </div>
         <datalist id="groupNames">${groupNames().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
         <label class="small">Goede antwoorden (één per regel; de eerste staat straks op het scherm). Bijna-goede antwoorden keur je live goed.${q.sex ? ' Tip: volledige naam, voornaam en achternaam elk op een regel.' : ''}
